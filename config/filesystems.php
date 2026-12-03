@@ -44,6 +44,15 @@ return [
             'throw' => false,
         ],
 
+        // logos do checkout: servidas pela rota `branding.logo` (sem depender de `storage:link`)
+        'branding' => [
+            'driver' => 'local',
+            'root' => storage_path('app/branding'),
+            'url' => env('APP_URL').'/branding',
+            'visibility' => 'public',
+            'throw' => false,
+        ],
+
         's3' => [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),

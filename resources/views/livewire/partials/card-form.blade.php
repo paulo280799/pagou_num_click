@@ -3,7 +3,7 @@
     <form @submit.prevent="submit()" novalidate class="bg-white rounded-2xl p-5 flex flex-col gap-3.5 shadow-[0_1px_2px_rgba(20,20,19,0.04)]">
 
         <div x-show="message" x-cloak role="alert"
-            :class="status === 'processing' || message === 'Pagamento aprovado!' ? 'bg-[#E4F7EF] text-[#0D8A6F]' : 'bg-[#FBEAE3] text-[#C1440E]'"
+            :class="status === 'processing' || message === 'Pagamento aprovado!' ? 'bg-[var(--brand-soft)] text-[color:var(--brand-2)]' : 'bg-[#FBEAE3] text-[#C1440E]'"
             class="rounded-xl px-3.5 py-3 text-[13px] leading-snug">
             <span x-text="message"></span>
             @if ($pixEnabled)<button type="button" x-show="declined" @click="tab = 'pix'" class="block mt-1 font-semibold underline">Pagar com Pix</button>@endif
@@ -99,8 +99,8 @@
         </fieldset>
 
         <button type="submit" :disabled="busy || locked"
-            class="w-full min-h-[44px] px-4 py-3.5 border-0 rounded-xl bg-[#00B389] hover:bg-[#0D8A6F] disabled:opacity-60 disabled:cursor-not-allowed text-white text-[15px] font-semibold flex items-center justify-center gap-2 transition-colors">
-            <svg x-show="busy" x-cloak class="animate-spin" width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="#fff" stroke-opacity=".3" stroke-width="3"/><path d="M21 12a9 9 0 0 0-9-9" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>
+            class="w-full min-h-[44px] px-4 py-3.5 border-0 rounded-xl bg-[var(--brand)] hover:bg-[var(--brand-2)] hover:text-[color:var(--brand-2-on)] disabled:opacity-60 disabled:cursor-not-allowed text-[color:var(--brand-on)] text-[15px] font-semibold flex items-center justify-center gap-2 transition-colors">
+            <svg x-show="busy" x-cloak class="animate-spin" width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity=".3" stroke-width="3"/><path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
             <span x-text="busy ? 'Processando...' : 'Pagar ' + amountLabel"></span>
         </button>
     </form>

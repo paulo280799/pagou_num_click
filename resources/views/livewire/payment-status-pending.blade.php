@@ -5,11 +5,11 @@
     @if ($cardEnabled && $pixEnabled)
         <div role="tablist" class="grid grid-cols-2 gap-1 p-1 bg-[#E8E6DF] rounded-xl">
             <button type="button" role="tab" :aria-selected="tab === 'pix'" @click="tab = 'pix'"
-                :class="tab === 'pix' ? 'bg-white text-[#141413] shadow-sm' : 'text-[#6B6A64]'"
-                class="min-h-[44px] rounded-lg text-sm font-semibold transition-colors">Pix</button>
+                :class="tab === 'pix' ? 'bg-[var(--tab-bg)] text-[color:var(--tab-text)] shadow-sm' : 'text-[#6B6A64]'"
+                class="min-h-[44px] rounded-lg text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)] focus-visible:ring-offset-2">Pix</button>
             <button type="button" role="tab" :aria-selected="tab === 'card'" @click="tab = 'card'"
-                :class="tab === 'card' ? 'bg-white text-[#141413] shadow-sm' : 'text-[#6B6A64]'"
-                class="min-h-[44px] rounded-lg text-sm font-semibold transition-colors">Cartão</button>
+                :class="tab === 'card' ? 'bg-[var(--tab-bg)] text-[color:var(--tab-text)] shadow-sm' : 'text-[#6B6A64]'"
+                class="min-h-[44px] rounded-lg text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)] focus-visible:ring-offset-2">Cartão</button>
         </div>
     @endif
 
@@ -17,7 +17,7 @@
     <div x-show="tab === 'pix'" class="flex flex-col gap-5">
 
     <div class="bg-white rounded-[20px] p-6 flex flex-col items-center gap-4 shadow-[0_1px_2px_rgba(20,20,19,0.04)]">
-        <div class="w-[220px] h-[220px] bg-white border border-[#E8E6DF] rounded-xl flex items-center justify-center">
+        <div class="w-[220px] h-[220px] bg-white border border-[color:var(--frame)] rounded-xl flex items-center justify-center">
             <img src="{{ $qrCode }}" alt="QR Code Pix" class="w-[196px] h-[196px] object-contain">
         </div>
         <div class="text-center">
@@ -36,7 +36,7 @@
         <div class="bg-white border border-[#E8E6DF] rounded-xl px-3.5 py-3 font-mono text-[11px] text-[#6B6A64] leading-relaxed max-h-[66px] overflow-hidden text-ellipsis break-all" id="pix-key">{{ $copyPaste }}</div>
         <button
             type="button"
-            class="w-full min-h-[44px] px-4 py-3.5 border-0 rounded-xl bg-[#00B389] hover:bg-[#0D8A6F] text-white text-[15px] font-semibold cursor-pointer flex items-center justify-center gap-2 transition-colors"
+            class="w-full min-h-[44px] px-4 py-3.5 border-0 rounded-xl bg-[var(--brand)] hover:bg-[var(--brand-2)] hover:text-[color:var(--brand-2-on)] text-[color:var(--brand-on)] text-[15px] font-semibold cursor-pointer flex items-center justify-center gap-2 transition-colors"
             @click="
                 navigator.clipboard.writeText(document.getElementById('pix-key').innerText).then(() => {
                     copied = true;
@@ -46,13 +46,13 @@
         >
             <template x-if="!copied">
                 <span class="flex items-center gap-2">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><rect x="8" y="8" width="12" height="12" rx="2" stroke="#fff" stroke-width="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" stroke="#fff" stroke-width="2"/></svg>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><rect x="8" y="8" width="12" height="12" rx="2" stroke="currentColor" stroke-width="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" stroke="currentColor" stroke-width="2"/></svg>
                     Copiar código Pix
                 </span>
             </template>
             <template x-if="copied">
                 <span class="flex items-center gap-2">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
                     Código copiado!
                 </span>
             </template>
@@ -76,7 +76,7 @@
     @endif
 
     <div class="pt-3.5 mt-auto -mx-5 px-5 bg-white border-t border-[#E8E6DF] flex items-center justify-center gap-1.5 py-3.5">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6l8-4z" stroke="#6B6A64" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6l8-4z" style="stroke: var(--accent)" stroke-width="1.8" stroke-linejoin="round"/></svg>
         <span class="text-[11px] text-[#6B6A64]">Pagamento processado com segurança</span>
     </div>
 </div>

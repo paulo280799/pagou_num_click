@@ -14,6 +14,15 @@ Route::post('/checkout/{id}/pay-card', [CardPaymentController::class, 'store'])
     ->middleware('throttle:pay-card')
     ->name('checkout.pay-card');
 
+// Logo do checkout das contas (pública, como o próprio checkout)
+Route::get('/branding/{file}', function (string $file) {
+    $disk = \Illuminate\Support\Facades\Storage::disk(\App\Support\CheckoutBranding::DISK);
+
+    abort_unless($disk->exists($file), 404);
+
+    return $disk->response($file, null, ['Cache-Control' => 'public, max-age=86400', 'X-Content-Type-Options' => 'nosniff']);
+})->where('file', '[A-Za-z0-9]+\.(png|jpe?g|webp)')->name('branding.logo');
+
 Route::get('/', fn () => view('landing', [
     'contactUrl' => config('services.landing.contact_url') ?: '#topo',
 ]))->name('landing');

@@ -23,8 +23,8 @@
 >
     <div class="flex items-center gap-2.5">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" class="flex-shrink-0">
-            <circle cx="12" cy="12" r="9" stroke="#00B389" stroke-width="2" stroke-dasharray="4 3"/>
-            <path d="M12 7v5l3 2" stroke="#00B389" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="12" cy="12" r="9" style="stroke: var(--brand)" stroke-width="2" stroke-dasharray="4 3"/>
+            <path d="M12 7v5l3 2" style="stroke: var(--brand)" stroke-width="2" stroke-linecap="round"/>
         </svg>
         <span class="text-sm text-[#141413] font-medium">Aguardando pagamento</span>
     </div>

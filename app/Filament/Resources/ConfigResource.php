@@ -5,6 +5,7 @@ namespace App\Filament\Resources;
 use App\Filament\Resources\ConfigResource\Pages;
 use App\Filament\Resources\ConfigResource\RelationManagers;
 use App\Models\Config;
+use App\Support\CheckoutBranding;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Notifications\Notification;
@@ -132,8 +133,8 @@ class ConfigResource extends Resource
                             ->maxLength(255),
                     ]),
                 Forms\Components\Section::make('Checkout')
-                    ->description('Por quanto tempo o link de pagamento fica válido para o pagador.')
-                    ->icon('heroicon-o-clock')
+                    ->description('Validade do link de pagamento e identidade da sua marca. Logo e cores em branco usam o visual padrão.')
+                    ->icon('heroicon-o-paint-brush')
                     ->columns(2)
                     ->schema([
                         Forms\Components\TextInput::make('duration')
@@ -143,6 +144,29 @@ class ConfigResource extends Resource
                             ->minValue(1)
                             ->suffix('segundos')
                             ->required(),
+                        Forms\Components\Group::make()->columnSpan(1),
+                        Forms\Components\FileUpload::make('checkout_logo_path')
+                            ->label('Logo')
+                            ->helperText('PNG, JPG ou WebP, até 1 MB. Aparece no topo do checkout.')
+                            ->disk(CheckoutBranding::DISK)
+                            ->visibility('public')
+                            ->image()
+                            // SVG fica de fora de propósito: pode carregar script
+                            ->acceptedFileTypes(['image/png', 'image/jpeg', 'image/webp'])
+                            ->maxSize(1024)
+                            ->columnSpanFull(),
+                        Forms\Components\ColorPicker::make('checkout_primary_color')
+                            ->label('Cor primária')
+                            ->helperText('Botões, aba selecionada, moldura do QR Code e ícones. Padrão: '.config('brand.primary.500'))
+                            ->placeholder(config('brand.primary.500'))
+                            ->regex(CheckoutBranding::HEX)
+                            ->validationMessages(['regex' => 'Use uma cor no formato #RRGGBB.']),
+                        Forms\Components\ColorPicker::make('checkout_secondary_color')
+                            ->label('Cor secundária')
+                            ->helperText('Fundo do cabeçalho, botão ao passar o mouse e destaques. Padrão: '.config('brand.primary.600').', ou um tom mais escuro da primária.')
+                            ->placeholder(config('brand.primary.600'))
+                            ->regex(CheckoutBranding::HEX)
+                            ->validationMessages(['regex' => 'Use uma cor no formato #RRGGBB.']),
                     ]),
                 Forms\Components\Section::make('Cartão de crédito')
                     ->description('Parcelamento sem juros oferecido no checkout. Vale para as novas cobranças.')

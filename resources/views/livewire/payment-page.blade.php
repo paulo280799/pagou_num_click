@@ -1,12 +1,16 @@
 <div class="flex flex-col flex-1 overflow-hidden">
 
-    <div class="px-5 pt-5 pb-4 bg-white border-b border-[#E8E6DF] flex items-center gap-2.5">
-        <div class="w-8 h-8 rounded-lg bg-[#00B389] flex items-center justify-center text-white font-bold text-sm flex-shrink-0">
-            {{ $merchantInitial }}
-        </div>
+    <div class="px-5 pt-5 pb-4 bg-[var(--header-bg)] border-b border-[color:var(--header-line)] flex items-center gap-2.5">
+        @if ($logoUrl)
+            <img src="{{ $logoUrl }}" alt="{{ $merchantName }}" class="h-10 w-auto max-w-[140px] object-contain flex-shrink-0">
+        @else
+            <div class="w-8 h-8 rounded-lg bg-[var(--brand)] flex items-center justify-center text-[color:var(--brand-on)] font-bold text-sm flex-shrink-0">
+                {{ $merchantInitial }}
+            </div>
+        @endif
         <div class="min-w-0">
-            <div class="text-[13px] font-semibold text-[#141413] whitespace-nowrap overflow-hidden text-ellipsis">{{ $merchantName }}</div>
-            <div class="text-xs text-[#6B6A64]">Pedido #{{ $orderRef }}</div>
+            <div class="text-[13px] font-semibold text-[color:var(--header-text)] whitespace-nowrap overflow-hidden text-ellipsis">{{ $merchantName }}</div>
+            <div class="text-xs text-[color:var(--header-muted)]">Pedido #{{ $orderRef }}</div>
         </div>
     </div>
 

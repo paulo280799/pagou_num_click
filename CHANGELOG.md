@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-11-27 (2)
+- **Personalização do checkout por conta**: o bloco "Checkout" de Configurações ganhou logo, cor primária e secundária, junto da validade. Em branco, o checkout fica como antes; só com a primária, a secundária é um tom mais escuro dela; cores claras usam texto escuro nos botões. Com cores definidas, a secundária pinta o cabeçalho e a primária a aba selecionada, a moldura do QR e o ícone do rodapé. Logo (PNG/JPG/WebP, 1 MB, sem SVG) fica em `storage/app/branding` e é servida por `/branding/{arquivo}`, sem `storage:link`. **Deploy**: rodar a migration `add_branding_to_configs_table`, publicar o novo `public/build` e limpar o cache de config/rotas.
+
 ## 2026-11-27 (1)
 - **Tarifas movidas para a página Gateways**: os campos de tarifa do Pagar.me e do Mercado Pago saíram de Configurações e ficam dentro do card do respectivo gateway em `/admin/gateways`, salvos pelo mesmo botão. Continuam nas mesmas colunas de `configs` (sem migration). As tarifas do Mercado Pago agora aparecem sempre (antes só com o MP ativo); conta sem `Config` vê um aviso para salvar Configurações primeiro.
 

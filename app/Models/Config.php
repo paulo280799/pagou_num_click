@@ -5,12 +5,14 @@ namespace App\Models;
 use App\Enums\GatewayEnum;
 use App\Enums\PaymentMethodEnum;
 use App\Models\Scopes\UserScope;
+use App\Support\CheckoutBranding;
 use App\Support\TenantContext;
 use Illuminate\Database\Eloquent\Attributes\ScopedBy;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 #[ScopedBy([UserScope::class])]
@@ -24,6 +26,9 @@ class Config extends Model
         'redirect_url',
         'card_installments_enabled',
         'card_max_installments',
+        'checkout_logo_path',
+        'checkout_primary_color',
+        'checkout_secondary_color',
         'pix_fee_percent',
         'card_fee_percent_1x',
         'card_fee_percent_2_6x',
@@ -168,6 +173,15 @@ class Config extends Model
             if (empty($item->api_token_hash)) {
                 // token gerado na criação; o valor puro fica em $item->api_token só nesta instância
                 $item->api_token = self::generateToken();
+            }
+        });
+
+        // logo trocada ou removida: apaga o arquivo antigo
+        static::updated(function ($item) {
+            $old = $item->getOriginal('checkout_logo_path');
+
+            if ($old && $item->wasChanged('checkout_logo_path')) {
+                Storage::disk(CheckoutBranding::DISK)->delete($old);
             }
         });
 
