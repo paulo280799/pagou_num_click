@@ -5,6 +5,7 @@ namespace Tests\Feature\Filament;
 use App\Enums\GatewayEnum;
 use App\Filament\Pages\GatewayCredentialsPage;
 use App\Models\Account;
+use App\Models\Config;
 use App\Models\GatewayCredential;
 use App\Models\Payment;
 use App\Models\User;
@@ -247,5 +248,47 @@ class GatewayCredentialsPageTest extends TestCase
 
         $this->assertSame('sk_test_OUTRA7777', GatewayCredential::withoutGlobalScopes()->where('account_id', $other->id)->first()->credentials['user']);
         $this->assertSame('sk_test_MINHA1111', $this->row(GatewayEnum::PAGARME)->credentials['user']);
+    }
+
+    public function test_saves_the_fees_of_each_gateway_on_the_account_config(): void
+    {
+        Http::fake();
+        $config = Config::factory()->create(['account_id' => $this->account->id]);
+
+        Livewire::test(GatewayCredentialsPage::class)
+            ->assertFormSet(['pix_fee_percent' => 0.75, 'card_fee_percent_1x' => null, 'mp_pix_fee_percent' => null])
+            ->fillForm(['pix_fee_percent' => 0.99, 'card_fee_percent_1x' => 3.5, 'card_fee_percent_7_12x' => 5.5, 'mp_pix_fee_percent' => 1.2, 'mp_card_fee_percent_1x' => 4.9])
+            ->call('save')
+            ->assertHasNoFormErrors()
+            ->assertNotified('Tarifas salvas.');
+
+        $config->refresh();
+        $this->assertSame(0.99, $config->pix_fee_percent);
+        $this->assertSame(3.5, $config->card_fee_percent_1x);
+        $this->assertSame(5.5, $config->card_fee_percent_7_12x);
+        $this->assertSame(1.2, $config->mp_pix_fee_percent);
+        $this->assertSame(4.9, $config->mp_card_fee_percent_1x);
+        $this->assertNull($config->mp_card_fee_percent_2_6x);
+    }
+
+    public function test_rejects_invalid_fees(): void
+    {
+        Config::factory()->create(['account_id' => $this->account->id]);
+
+        Livewire::test(GatewayCredentialsPage::class)
+            ->fillForm(['pix_fee_percent' => 101, 'card_fee_percent_1x' => -1, 'mp_pix_fee_percent' => 101])
+            ->call('save')
+            ->assertHasFormErrors(['pix_fee_percent', 'card_fee_percent_1x', 'mp_pix_fee_percent']);
+    }
+
+    public function test_without_config_the_fee_fields_give_way_to_a_notice(): void
+    {
+        Livewire::test(GatewayCredentialsPage::class)
+            ->assertSee('Salve primeiro a página Configurações')
+            ->assertDontSee('Cartão 2x a 6x')
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame(0, Config::withoutGlobalScopes()->count());
     }
 }

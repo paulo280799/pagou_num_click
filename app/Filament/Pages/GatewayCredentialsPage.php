@@ -5,12 +5,14 @@ namespace App\Filament\Pages;
 use App\Enums\GatewayEnum;
 use App\Enums\PaymentMethodEnum;
 use App\Enums\StatusPaymentEnum;
+use App\Models\Config;
 use App\Models\GatewayCredential;
 use App\Models\Payment;
 use App\Services\Gateways\CredentialTester;
 use App\Services\Gateways\GatewayManager;
 use App\Support\TenantContext;
 use Filament\Actions\Action;
+use Filament\Forms\Components\Fieldset;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Section;
 use Filament\Forms\Components\TextInput;
@@ -23,7 +25,8 @@ use Filament\Pages\Page;
 use Illuminate\Support\HtmlString;
 
 /**
- * Credenciais dos provedores DESTA conta. Os segredos nunca voltam para a tela: em branco = manter o atual.
+ * Credenciais e tarifas dos provedores DESTA conta. Os segredos nunca voltam para a tela: em branco = manter o atual.
+ * As tarifas ficam gravadas na Config da conta.
  */
 class GatewayCredentialsPage extends Page implements HasForms
 {
@@ -31,6 +34,14 @@ class GatewayCredentialsPage extends Page implements HasForms
 
     /** Chave pública do Mercado Pago: prefixo + UUID. O Access Token, mais longo, não casa (evita colar um no lugar do outro). */
     private const MP_PUBLIC_KEY = '/^(APP_USR|TEST)-[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i';
+
+    /** Colunas de tarifa na Config; a do Mercado Pago é a mesma com o prefixo `mp_`. */
+    private const FEE_FIELDS = [
+        'pix_fee_percent' => 'Pix',
+        'card_fee_percent_1x' => 'Cartão 1x',
+        'card_fee_percent_2_6x' => 'Cartão 2x a 6x',
+        'card_fee_percent_7_12x' => 'Cartão 7x a 12x',
+    ];
 
     protected static ?string $navigationIcon = 'heroicon-o-key';
 
@@ -52,8 +63,16 @@ class GatewayCredentialsPage extends Page implements HasForms
         $rows = GatewayCredential::get()->keyBy(fn ($r) => $r->gateway->value);
         $pagarme = $rows->get('PAGARME');
         $mp = $rows->get('MERCADOPAGO');
+        $config = Config::first();
 
-        $this->form->fill([
+        $fees = [];
+        foreach (['', 'mp_'] as $prefix) {
+            foreach (array_keys(self::FEE_FIELDS) as $field) {
+                $fees[$prefix.$field] = $config?->{$prefix.$field};
+            }
+        }
+
+        $this->form->fill($fees + [
             'pagarme_enabled' => $pagarme?->enabled ?? true,
             'pagarme_user' => null,
             'pagarme_password' => null,
@@ -129,6 +148,30 @@ class GatewayCredentialsPage extends Page implements HasForms
         };
     }
 
+    private function feeFieldset(string $prefix, string $hint): Fieldset
+    {
+        $hasConfig = Config::query()->exists();
+        $inputs = [];
+
+        foreach (self::FEE_FIELDS as $field => $label) {
+            $inputs[] = TextInput::make($prefix.$field)->label($label)
+                ->numeric()->minValue(0)->maxValue(100)->step(0.01)->suffix('%')
+                ->required($prefix.$field === 'pix_fee_percent')
+                ->visible($hasConfig);
+        }
+
+        return Fieldset::make('Tarifas de cobrança')
+            ->columns(4)
+            ->columnSpanFull()
+            ->schema([
+                ...$inputs,
+                Placeholder::make($prefix.'fee_hint')
+                    ->hiddenLabel()
+                    ->content($hasConfig ? $hint : 'Salve primeiro a página Configurações para informar as tarifas.')
+                    ->columnSpanFull(),
+            ]);
+    }
+
     public function form(Form $form): Form
     {
         $redundancy = app(GatewayManager::class)->forTenant()->hasRedundancy();
@@ -160,6 +203,7 @@ class GatewayCredentialsPage extends Page implements HasForms
                         TextInput::make('pagarme_public_key')->label('Chave pública (pk_...) — habilita o cartão')->maxLength(255)->columnSpanFull()
                             ->regex('/^pk_/')->validationMessages(['regex' => 'A chave pública do Pagar.me começa com pk_. Não cole aqui a chave secreta (sk_).'])
                             ->helperText('Deve ser do mesmo ambiente (teste/produção) da chave secreta.'),
+                        $this->feeFieldset('', 'Usadas no cálculo da tarifa e da receita líquida dos pagamentos confirmados daqui em diante. Cartão em branco: a tarifa aparece como "Não configurada".'),
                     ]),
 
                 Section::make('Mercado Pago (redundância)')
@@ -188,6 +232,7 @@ class GatewayCredentialsPage extends Page implements HasForms
                             ->label('URL do webhook (cadastre no painel do Mercado Pago, tópico de ordens)')
                             ->content(fn () => route('webhooks.mercadopago', ['account' => $this->accountId()]))
                             ->columnSpanFull(),
+                        $this->feeFieldset('mp_', 'Usadas só nas vendas processadas pelo Mercado Pago, confirmadas daqui em diante. Em branco: a tarifa aparece como "Não configurada".'),
                     ]),
             ]);
     }
@@ -233,7 +278,29 @@ class GatewayCredentialsPage extends Page implements HasForms
             'public_key' => $data['mp_public_key'],
         ], 'access_token');
 
+        $this->persistFees($data);
+
         $this->mount();
+    }
+
+    /** @param array<string, mixed> $data tarifa em branco grava null ("não configurada") */
+    private function persistFees(array $data): void
+    {
+        if (! $config = Config::first()) {
+            return;
+        }
+
+        foreach (['', 'mp_'] as $prefix) {
+            foreach (array_keys(self::FEE_FIELDS) as $field) {
+                $value = $data[$prefix.$field] ?? null;
+                $config->{$prefix.$field} = filled($value) ? (float) $value : null;
+            }
+        }
+
+        if ($config->isDirty()) {
+            $config->save();
+            Notification::make()->title('Tarifas salvas.')->success()->send();
+        }
     }
 
     /** @param array<string, ?string> $input campos em branco mantêm o valor guardado (exceto a chave pública, que se pode apagar) */

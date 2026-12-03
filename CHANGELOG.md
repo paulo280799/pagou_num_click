@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-11-27 (1)
+- **Tarifas movidas para a página Gateways**: os campos de tarifa do Pagar.me e do Mercado Pago saíram de Configurações e ficam dentro do card do respectivo gateway em `/admin/gateways`, salvos pelo mesmo botão. Continuam nas mesmas colunas de `configs` (sem migration). As tarifas do Mercado Pago agora aparecem sempre (antes só com o MP ativo); conta sem `Config` vê um aviso para salvar Configurações primeiro.
+
 ## 2026-11-22 (36)
 - **Telas próprias para convite já usado e link inválido (achado na validação manual)**: convite reutilizado mostrava a página de erro do framework (Ignition com `APP_DEBUG=true`, página genérica em produção). Agora: **410** "Este convite já foi utilizado" (explica que a senha já foi definida, com botão "Ir para o login") e **403** "Link inválido ou expirado" (assinatura adulterada ou passou dos 7 dias; tratado no `Handler` só nas rotas `invitation.*`). Views em `resources/views/invitation/` (`layout`, `form`, `unavailable`, mesmo visual). Verificado por HTTP real com `APP_DEBUG=true`.
 

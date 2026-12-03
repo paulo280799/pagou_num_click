@@ -4,10 +4,8 @@ namespace Tests\Feature\Filament;
 
 use App\Enums\GatewayEnum;
 use App\Filament\Pages\Dashboard;
-use App\Filament\Resources\ConfigResource\Pages\EditConfig;
 use App\Filament\Resources\PaymentResource\Pages\ListPayments;
 use App\Models\Account;
-use App\Models\Config;
 use App\Models\Payment;
 use App\Models\User;
 use Filament\Facades\Filament;
@@ -98,25 +96,5 @@ class GatewayPanelTest extends TestCase
         $this->assertMatchesRegularExpression('/pedido-mp;.*;"Mercado Pago"\r?\n/', $csv);
         $this->assertMatchesRegularExpression('/pedido-pg;.*;Pagar\.me\r?\n/', $csv);
         $this->assertMatchesRegularExpression('/pedido-legado;.*;\r?\n/', $csv);
-    }
-
-    public function test_mercado_pago_fee_section_only_appears_with_credentials_and_saves(): void
-    {
-        $config = Config::factory()->create(['account_id' => $this->account->id]);
-
-        Livewire::test(EditConfig::class, ['record' => $config->id])->assertDontSee('Tarifas — Mercado Pago');
-
-        config(['gateways.mercadopago.access_token' => 'TEST-mp-token']);
-
-        Livewire::test(EditConfig::class, ['record' => $config->id])
-            ->assertSee('Tarifas — Mercado Pago')
-            ->fillForm(['mp_pix_fee_percent' => 1.2, 'mp_card_fee_percent_1x' => 4.9])
-            ->call('save')
-            ->assertHasNoFormErrors();
-
-        $config->refresh();
-        $this->assertSame(1.2, $config->mp_pix_fee_percent);
-        $this->assertSame(4.9, $config->mp_card_fee_percent_1x);
-        $this->assertNull($config->mp_card_fee_percent_2_6x);
     }
 }

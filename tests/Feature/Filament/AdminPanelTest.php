@@ -246,28 +246,4 @@ class AdminPanelTest extends TestCase
             ->assertSee('Pix ou cartão (a definir)')
             ->assertSee('2,00% (estimada)');
     }
-
-    public function test_config_form_saves_fee_settings(): void
-    {
-        [$config, $form] = $this->configEditor();
-
-        $form->assertFormSet(['pix_fee_percent' => 0.75, 'card_fee_percent_1x' => null])
-            ->fillForm(['pix_fee_percent' => 0.99, 'card_fee_percent_1x' => 3.5, 'card_fee_percent_2_6x' => 4.5, 'card_fee_percent_7_12x' => 5.5])
-            ->call('save')
-            ->assertHasNoFormErrors();
-
-        $config->refresh();
-        $this->assertSame(0.99, $config->pix_fee_percent);
-        $this->assertSame(3.5, $config->card_fee_percent_1x);
-        $this->assertSame(5.5, $config->card_fee_percent_7_12x);
-    }
-
-    public function test_config_form_rejects_invalid_fee(): void
-    {
-        [$config, $form] = $this->configEditor();
-
-        $form->fillForm(['pix_fee_percent' => 101, 'card_fee_percent_1x' => -1])
-            ->call('save')
-            ->assertHasFormErrors(['pix_fee_percent', 'card_fee_percent_1x']);
-    }
 }
