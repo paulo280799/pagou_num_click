@@ -154,6 +154,8 @@ class ConfigResource extends Resource
                             // SVG fica de fora de propósito: pode carregar script
                             ->acceptedFileTypes(['image/png', 'image/jpeg', 'image/webp'])
                             ->maxSize(1024)
+                            // extensão pelo conteúdo e em minúsculas (o nome original pode ser `LOGO.PNG`)
+                            ->getUploadedFileNameForStorageUsing(fn ($file) => \Illuminate\Support\Str::ulid().'.'.$file->guessExtension())
                             ->columnSpanFull(),
                         Forms\Components\ColorPicker::make('checkout_primary_color')
                             ->label('Cor primária')

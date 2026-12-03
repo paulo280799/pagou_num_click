@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-03 (2)
+- **Endurecimento**:
+  - Cobrança com tentativa de cartão sem resultado não é mais cancelada (nem por expiração, nem por PIX falho); fica pendente com alerta no log para conferência manual.
+  - Validação mais estrita do nome do arquivo da logo; extensão definida pelo conteúdo.
+
 ## 2026-12-03 (1)
 - **Endurecimento**:
   - Livewire atualizado de 3.6.2 para 3.8.13 (correções de segurança do pacote).

@@ -176,13 +176,14 @@ class Config extends Model
             }
         });
 
-        // o caminho vem do estado do formulário, que o navegador controla: o arquivo de outra conta nunca é adotado
-        // (adotá-lo permitiria apagá-lo depois, na troca)
+        // o caminho vem do estado do formulário, que o navegador controla: só vale um nome simples de arquivo (senão
+        // `./x.png` apontaria para o mesmo arquivo com outro texto) que nenhuma outra conta use. Adotar o arquivo
+        // alheio permitiria apagá-lo depois, na troca.
         static::saving(function ($item) {
             $path = $item->checkout_logo_path;
 
-            if ($path && $item->isDirty('checkout_logo_path')
-                && static::withoutGlobalScopes()->where('checkout_logo_path', $path)->where('account_id', '!=', $item->account_id)->exists()) {
+            if ($path && $item->isDirty('checkout_logo_path') && (! preg_match(CheckoutBranding::LOGO_NAME, $path)
+                || static::withoutGlobalScopes()->where('checkout_logo_path', $path)->where('account_id', '!=', $item->account_id)->exists())) {
                 $item->checkout_logo_path = $item->getOriginal('checkout_logo_path');
             }
         });

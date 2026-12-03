@@ -133,4 +133,29 @@ class ProcessCardPaymentTest extends TestCase
 
         Http::assertNothingSent();
     }
+
+    public function test_unresolved_card_attempt_is_never_canceled_on_expiry(): void
+    {
+        config(['gateways.mercadopago.access_token' => 'TEST-x']);
+        // Mercado Pago sem id da ordem: a busca nunca é conclusiva
+        $payment = $this->pending('cardTimedOut', ['ide' => null, 'card_gateway' => 'MERCADOPAGO', 'expirationDate' => now()->subDay()]);
+        Http::fake();
+
+        $this->artisan('app:process-payment');
+
+        $payment->refresh();
+        $this->assertSame(StatusPaymentEnum::PENDING, $payment->status);
+        $this->assertNotNull($payment->card_attempt_key);
+    }
+
+    public function test_canceled_pix_does_not_cancel_while_the_card_is_unresolved(): void
+    {
+        config(['gateways.mercadopago.access_token' => 'TEST-x']);
+        $payment = $this->pending('cardTimedOut', ['card_gateway' => 'MERCADOPAGO', 'expirationDate' => now()->subDay()]);
+        Http::fake(['*/v5/orders/'.$payment->ide => Http::response(['id' => $payment->ide, 'status' => 'canceled', 'charges' => [['status' => 'canceled', 'payment_method' => 'pix', 'last_transaction' => ['status' => 'canceled']]]], 200)]);
+
+        $this->artisan('app:process-payment');
+
+        $this->assertSame(StatusPaymentEnum::PENDING, $payment->refresh()->status);
+    }
 }

@@ -12,6 +12,9 @@ class CheckoutBranding
 
     public const HEX = '/^#[0-9a-fA-F]{6}$/';
 
+    /** Nome de arquivo de logo aceito (sem diretórios): o mesmo formato que a rota `branding.logo` serve. */
+    public const LOGO_NAME = '/\A[A-Za-z0-9]+\.(png|jpe?g|webp)\z/';
+
     private function __construct(
         public readonly string $primary,
         public readonly string $secondary,
