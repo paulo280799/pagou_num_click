@@ -106,6 +106,23 @@ class CheckoutBrandingTest extends TestCase
         ])->call('save')->assertHasFormErrors(['checkout_logo_path', 'checkout_primary_color']);
     }
 
+    public function test_an_account_cannot_adopt_and_delete_another_accounts_logo(): void
+    {
+        Storage::fake('branding');
+        Storage::disk('branding')->put('victim.png', 'x');
+        $victim = Config::factory()->create(['account_id' => Account::factory()->create()->id, 'checkout_logo_path' => 'victim.png']);
+        [$config, $form] = $this->editor();
+
+        // estado adulterado no navegador
+        $form->set('data.checkout_logo_path', ['k' => 'victim.png'])->call('save');
+        $this->assertNull($config->refresh()->checkout_logo_path);
+
+        Livewire::test(EditConfig::class, ['record' => $config->id])->set('data.checkout_logo_path', [])->call('save');
+
+        Storage::disk('branding')->assertExists('victim.png');
+        $this->assertSame('victim.png', Config::withoutGlobalScopes()->find($victim->id)->checkout_logo_path);
+    }
+
     public function test_unknown_logo_is_404(): void
     {
         Storage::fake('branding');

@@ -176,6 +176,17 @@ class Config extends Model
             }
         });
 
+        // o caminho vem do estado do formulário, que o navegador controla: o arquivo de outra conta nunca é adotado
+        // (adotá-lo permitiria apagá-lo depois, na troca)
+        static::saving(function ($item) {
+            $path = $item->checkout_logo_path;
+
+            if ($path && $item->isDirty('checkout_logo_path')
+                && static::withoutGlobalScopes()->where('checkout_logo_path', $path)->where('account_id', '!=', $item->account_id)->exists()) {
+                $item->checkout_logo_path = $item->getOriginal('checkout_logo_path');
+            }
+        });
+
         // logo trocada ou removida: apaga o arquivo antigo
         static::updated(function ($item) {
             $old = $item->getOriginal('checkout_logo_path');
