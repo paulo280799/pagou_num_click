@@ -159,7 +159,7 @@ Corpo (`PayCardRequest`), condicional ao `gateway` (`pagarme`, padrão se ausent
 | Pagar.me fora e reconciliação achou a cobrança | aplica o resultado dela | conforme o resultado |
 | Pagar.me fora e reconciliação inconclusiva | igual ao timeout (em dúvida, "processando"; duplicar cobrança é pior que falhar) | `503 {status:"processing"}` |
 
-Recusa do emissor **nunca** aciona failover. Outros códigos: `409` (não pagável: já pago/falho/cancelado, expirado, sem `customer`, em análise, outra requisição em voo), `404` (id inexistente), `422` (validação), `429` (rate limit). A resposta nunca traz `acquirer_*` nem `gateway_response`. O webhook de saída é o mesmo do PIX (`{payment_id, status}`).
+Recusa do emissor **nunca** aciona failover. Outros códigos: `409` (não pagável: já pago/falho/cancelado, expirado, sem `customer`, em análise, outra requisição em voo), `404` (id inexistente), `422` (validação), `429` (rate limit). A resposta nunca traz `acquirer_*` nem `gateway_response`. **Troca de gateway em voo**: só acontece quando se sabe que o Pagar.me não ficou processando (conexão nunca aberta, ou erro 500/503 seguido de busca por `code` vazia). Timeout, conexão cortada, 502/504/52x ficam `processing` até o polling reconciliar. O webhook de saída é o mesmo do PIX (`{payment_id, status}`).
 
 O PIX original **não é encerrado**: a Pagar.me não cancela PIX pendente (ver `docs/pagarme/pix/integration.md`); ele só expira. O polling o vigia (§5.1). (`MercadoPagoGateway::cancelPix` existe, mas não é usado em fluxo até o spike S5 confirmar o cancelamento.)
 
@@ -176,6 +176,7 @@ Cada conta cadastra no painel do próprio MP a URL com o seu id (mostrada na pá
 Lê `Authorization`, remove `Bearer `, calcula o SHA-256 e busca a `Config` por `api_token_hash` (ou pelo token anterior, enquanto a janela de rotação não expirou; `Config::findByToken`, sem scope) e define a conta no `TenantContext` — **nenhum `User` é logado** (antes pegava o primeiro `User` da conta). Token ausente/desconhecido → `401`. O `TenantContext` é o que faz `UserScope`, `Payment::creating` e a regra `unique` do `CheckoutRequest` funcionarem em requisições de API.
 
 ### Webhook de saída (para o cliente)
+A `notification_url` precisa ser um endereço **público** `http`/`https` (`App\Support\PublicUrl`: recusa localhost, rede privada, link-local/metadados e host que não resolve; valida no painel e de novo no envio, conectando no IP conferido; redirecionamentos não são seguidos). Em dev/teste a rede local é liberada (`ALLOW_PRIVATE_WEBHOOK_URLS`).
 `POST <notification_url>` com os headers `X-Webhook-Secret: <segredo da conta>` e `X-Webhook-Signature: sha256=<HMAC-SHA256 do corpo com o mesmo segredo>`. O segredo é **por conta** (`configs.webhook_secret`, criptografado; ver e trocar em Configurações → Integração); contas que existiam na migração `add_webhook_secret_to_configs_table` receberam o `WEBHOOK_SECRET` do `.env`. Corpo:
 ```json
 { "payment_id": "<refExternal>", "status": "PAID" }   // ou FAILED / CANCELED
