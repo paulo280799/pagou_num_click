@@ -127,13 +127,25 @@ class AdminPanelTest extends TestCase
     public function test_config_regenerate_token_replaces_api_token(): void
     {
         [$config, $form] = $this->configEditor();
+        $maskedAtOpen = $config->maskedApiToken();   // o formulário abriu com este token
         $config->forceFill(['api_token' => 'token-antigo'])->save();
+
+        // ao abrir, o campo mostra o prefixo mascarado (nunca vazio, nunca o token inteiro)
+        $form->assertFormSet(['api_token' => $maskedAtOpen]);
 
         $form->callFormComponentAction('integration', 'regenerateToken');
 
-        $new = $config->fresh()->api_token;
-        $this->assertNotSame('token-antigo', $new);
-        $this->assertSame(30, strlen($new));
+        // logo depois de gerar, o token inteiro fica no campo (com botão de copiar)
+        $shown = $form->get('data.api_token');
+        $this->assertStringStartsWith('pnc_', $shown);
+        $this->assertStringNotContainsString('•', $shown);
+
+        $fresh = $config->fresh();
+        $this->assertNull($fresh->api_token, 'o valor puro nunca volta do banco');
+        $this->assertNotSame(Config::hashToken('token-antigo'), $fresh->api_token_hash);
+        $this->assertSame(Config::hashToken('token-antigo'), $fresh->previous_api_token_hash);
+        $this->assertTrue($fresh->previous_api_token_expires_at->isFuture());
+        $this->assertNull(Config::findByToken('token-que-nao-existe'));
     }
 
     public function test_config_form_saves_installment_settings(): void
@@ -233,29 +245,5 @@ class AdminPanelTest extends TestCase
         $this->viewPayment('pending', ['amount' => 100, 'payment_methods' => ['pix', 'credit_card']], ['pix_fee_percent' => 2])
             ->assertSee('Pix ou cartão (a definir)')
             ->assertSee('2,00% (estimada)');
-    }
-
-    public function test_config_form_saves_fee_settings(): void
-    {
-        [$config, $form] = $this->configEditor();
-
-        $form->assertFormSet(['pix_fee_percent' => 0.75, 'card_fee_percent_1x' => null])
-            ->fillForm(['pix_fee_percent' => 0.99, 'card_fee_percent_1x' => 3.5, 'card_fee_percent_2_6x' => 4.5, 'card_fee_percent_7_12x' => 5.5])
-            ->call('save')
-            ->assertHasNoFormErrors();
-
-        $config->refresh();
-        $this->assertSame(0.99, $config->pix_fee_percent);
-        $this->assertSame(3.5, $config->card_fee_percent_1x);
-        $this->assertSame(5.5, $config->card_fee_percent_7_12x);
-    }
-
-    public function test_config_form_rejects_invalid_fee(): void
-    {
-        [$config, $form] = $this->configEditor();
-
-        $form->fillForm(['pix_fee_percent' => 101, 'card_fee_percent_1x' => -1])
-            ->call('save')
-            ->assertHasFormErrors(['pix_fee_percent', 'card_fee_percent_1x']);
     }
 }

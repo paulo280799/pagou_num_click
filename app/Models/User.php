@@ -43,17 +43,20 @@ class User extends Authenticatable implements FilamentUser
      */
     protected $casts = [
         'email_verified_at' => 'datetime',
+        'invitation_pending' => 'boolean',
+        'is_super_admin' => 'boolean',
         'password' => 'hashed',
     ];
 
     public function canAccessPanel(Panel $panel): bool
     {
-        // if(auth()->check()){
-             return true;
-        // }
-        // return false;
-        //return auth()->check();
+        // painéis separados: super-admin opera a plataforma (/platform); dono de conta usa o painel da conta (/admin)
+        return $panel->getId() === 'platform' ? (bool) $this->is_super_admin : ! $this->is_super_admin;
+    }
 
+    public function isSuperAdmin(): bool
+    {
+        return (bool) $this->is_super_admin;
     }
 
     public function account()

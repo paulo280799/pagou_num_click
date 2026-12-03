@@ -5,10 +5,10 @@ namespace App\Filament\Resources;
 use App\Filament\Resources\ConfigResource\Pages;
 use App\Filament\Resources\ConfigResource\RelationManagers;
 use App\Models\Config;
+use App\Support\CheckoutBranding;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Notifications\Notification;
-use Illuminate\Support\Str;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
@@ -70,11 +70,16 @@ class ConfigResource extends Resource
                             ->color('danger')
                             ->size('sm')
                             ->outlined()
-                            ->requiresConfirmation()
                             ->modalHeading('Regenerar token da API?')
-                            ->modalDescription('O token atual deixa de funcionar imediatamente. Atualize o seu sistema com o novo token para não interromper a criação de cobranças.')
+                            ->modalDescription('O novo token aparece uma única vez. O token atual continua valendo por '.config('integration.api_token_rotation_grace_minutes').' min para você atualizar o seu sistema sem interromper cobranças, a menos que você o revogue agora.')
                             ->modalSubmitActionLabel('Regenerar token')
-                            ->action(function (Forms\Set $set) {
+                            ->form([
+                                Forms\Components\Toggle::make('revoke_now')
+                                    ->label('Revogar o token atual imediatamente')
+                                    ->helperText('Use se o token vazou. O seu sistema para de criar cobranças até receber o novo token.')
+                                    ->default(false),
+                            ])
+                            ->action(function (array $data, Forms\Set $set) {
                                 $config = Config::first();
 
                                 if (! $config) {
@@ -83,19 +88,36 @@ class ConfigResource extends Resource
                                     return;
                                 }
 
-                                $config->forceFill(['api_token' => Str::random(30)])->save();
-                                $set('api_token', $config->api_token);
+                                $token = $config->rotateToken((bool) ($data['revoke_now'] ?? false));
+                                $set('api_token', $token);
 
-                                Notification::make()->title('Token regenerado. Atualize o seu sistema com o novo token.')->success()->send();
+                                Notification::make()
+                                    ->title('Token regenerado')
+                                    ->body('Copie agora: por segurança ele não será exibido de novo. '.$token)
+                                    ->success()
+                                    ->persistent()
+                                    ->send();
                             }),
                     ])
                     ->columns(2)
                     ->schema([
                         Forms\Components\TextInput::make('api_token')
                             ->label('Token de acesso')
-                            ->helperText('Envie no header Authorization: Bearer. Para trocar, use "Regenerar token".')
-                            ->default(fn ($record) => $record->api_token ?? 'Token não gerado ainda.')
+                            ->helperText(fn ($record) => 'Envie no header Authorization: Bearer. O token completo só aparece ao gerar; para trocar, use "Regenerar token".'
+                                .($record?->api_token_last_used_at ? ' Último uso: '.$record->api_token_last_used_at->timezone(config('app.timezone'))->format('d/m/Y H:i').'.' : ''))
+                            // o valor do registro é nulo (só o hash existe): sem isto o Filament deixa o campo vazio
+                            ->afterStateHydrated(fn (Forms\Components\TextInput $component, $record) => $component->state($record?->maskedApiToken() ?? 'Token não gerado ainda.'))
                             ->disabled()
+                            ->dehydrated(false)
+                            // só há o que copiar logo depois de gerar (token inteiro no campo); mascarado, copiar não serve
+                            ->suffixAction(fn ($state) => Forms\Components\Actions\Action::make('copyToken')
+                                ->icon('heroicon-m-clipboard-document')
+                                ->tooltip('Copiar token')
+                                ->visible(is_string($state) && str_starts_with($state, 'pnc_') && ! str_contains($state, '•'))
+                                ->action(function (\Livewire\Component $livewire, $state) {
+                                    $livewire->js('window.navigator.clipboard.writeText('.json_encode($state).')');
+                                    Notification::make()->title('Token copiado')->success()->send();
+                                }))
                             ->columnSpanFull(),
                         Forms\Components\TextInput::make('notification_url')
                             ->label('URL de notificação (webhook)')
@@ -111,8 +133,8 @@ class ConfigResource extends Resource
                             ->maxLength(255),
                     ]),
                 Forms\Components\Section::make('Checkout')
-                    ->description('Por quanto tempo o link de pagamento fica válido para o pagador.')
-                    ->icon('heroicon-o-clock')
+                    ->description('Validade do link de pagamento e identidade da sua marca. Logo e cores em branco usam o visual padrão.')
+                    ->icon('heroicon-o-paint-brush')
                     ->columns(2)
                     ->schema([
                         Forms\Components\TextInput::make('duration')
@@ -122,6 +144,29 @@ class ConfigResource extends Resource
                             ->minValue(1)
                             ->suffix('segundos')
                             ->required(),
+                        Forms\Components\Group::make()->columnSpan(1),
+                        Forms\Components\FileUpload::make('checkout_logo_path')
+                            ->label('Logo')
+                            ->helperText('PNG, JPG ou WebP, até 1 MB. Aparece no topo do checkout.')
+                            ->disk(CheckoutBranding::DISK)
+                            ->visibility('public')
+                            ->image()
+                            // SVG fica de fora de propósito: pode carregar script
+                            ->acceptedFileTypes(['image/png', 'image/jpeg', 'image/webp'])
+                            ->maxSize(1024)
+                            ->columnSpanFull(),
+                        Forms\Components\ColorPicker::make('checkout_primary_color')
+                            ->label('Cor primária')
+                            ->helperText('Botões, aba selecionada, moldura do QR Code e ícones. Padrão: '.config('brand.primary.500'))
+                            ->placeholder(config('brand.primary.500'))
+                            ->regex(CheckoutBranding::HEX)
+                            ->validationMessages(['regex' => 'Use uma cor no formato #RRGGBB.']),
+                        Forms\Components\ColorPicker::make('checkout_secondary_color')
+                            ->label('Cor secundária')
+                            ->helperText('Fundo do cabeçalho, botão ao passar o mouse e destaques. Padrão: '.config('brand.primary.600').', ou um tom mais escuro da primária.')
+                            ->placeholder(config('brand.primary.600'))
+                            ->regex(CheckoutBranding::HEX)
+                            ->validationMessages(['regex' => 'Use uma cor no formato #RRGGBB.']),
                     ]),
                 Forms\Components\Section::make('Cartão de crédito')
                     ->description('Parcelamento sem juros oferecido no checkout. Vale para as novas cobranças.')
@@ -144,50 +189,6 @@ class ConfigResource extends Resource
                             ->visible(fn (Forms\Get $get) => (bool) $get('card_installments_enabled'))
                             ->in(range(1, \App\Models\Config::MAX_INSTALLMENTS))
                             ->native(false),
-                    ]),
-                Forms\Components\Section::make('Tarifas de cobrança')
-                    ->description('Percentuais usados no cálculo da tarifa e da receita líquida. Valem para pagamentos confirmados daqui em diante.')
-                    ->icon('heroicon-o-receipt-percent')
-                    ->columns(4)
-                    ->schema([
-                        Forms\Components\TextInput::make('pix_fee_percent')
-                            ->label('Pix')
-                            ->numeric()->minValue(0)->maxValue(100)->step(0.01)->suffix('%')
-                            ->default(0.75)
-                            ->required(),
-                        Forms\Components\TextInput::make('card_fee_percent_1x')
-                            ->label('Cartão 1x')
-                            ->numeric()->minValue(0)->maxValue(100)->step(0.01)->suffix('%'),
-                        Forms\Components\TextInput::make('card_fee_percent_2_6x')
-                            ->label('Cartão 2x a 6x')
-                            ->numeric()->minValue(0)->maxValue(100)->step(0.01)->suffix('%'),
-                        Forms\Components\TextInput::make('card_fee_percent_7_12x')
-                            ->label('Cartão 7x a 12x')
-                            ->numeric()->minValue(0)->maxValue(100)->step(0.01)->suffix('%'),
-                        Forms\Components\Placeholder::make('fee_hint')
-                            ->hiddenLabel()
-                            ->content('Deixe em branco as taxas de cartão ainda não definidas: a tarifa aparece como "Não configurada".')
-                            ->columnSpanFull(),
-                    ]),
-                Forms\Components\Section::make('Tarifas — Mercado Pago (redundância)')
-                    ->description('Usadas só nas vendas processadas pelo Mercado Pago, quando o Pagar.me está indisponível. Em branco: a tarifa aparece como "Não configurada".')
-                    ->icon('heroicon-o-arrow-path-rounded-square')
-                    ->visible(fn (): bool => app(\App\Services\Gateways\MercadoPagoGateway::class)->isEnabled())
-                    ->collapsed()
-                    ->columns(4)
-                    ->schema([
-                        Forms\Components\TextInput::make('mp_pix_fee_percent')
-                            ->label('Pix')
-                            ->numeric()->minValue(0)->maxValue(100)->step(0.01)->suffix('%'),
-                        Forms\Components\TextInput::make('mp_card_fee_percent_1x')
-                            ->label('Cartão 1x')
-                            ->numeric()->minValue(0)->maxValue(100)->step(0.01)->suffix('%'),
-                        Forms\Components\TextInput::make('mp_card_fee_percent_2_6x')
-                            ->label('Cartão 2x a 6x')
-                            ->numeric()->minValue(0)->maxValue(100)->step(0.01)->suffix('%'),
-                        Forms\Components\TextInput::make('mp_card_fee_percent_7_12x')
-                            ->label('Cartão 7x a 12x')
-                            ->numeric()->minValue(0)->maxValue(100)->step(0.01)->suffix('%'),
                     ]),
             ]);
     }
