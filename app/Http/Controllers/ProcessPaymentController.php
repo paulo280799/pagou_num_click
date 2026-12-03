@@ -94,6 +94,19 @@ class ProcessPaymentController extends Controller
      */
     private function expire(Payment $payment): void
     {
+        // tentativa de cartão sem resultado: o pagador pode ter sido cobrado, então nunca cancelar
+        if ($payment->card_attempt_key !== null) {
+            if ($payment->ide) {
+                $this->applyPixStatus($payment, $this->gateways->forPayment($payment)->pixStatus($payment));
+            }
+
+            if ($payment->refresh()->status === StatusPaymentEnum::PENDING) {
+                $this->warnOncePerHour($payment, 'tentativa de cartão sem resultado no provedor; conferir manualmente');
+            }
+
+            return;
+        }
+
         if ($payment->ide) {
             try {
                 $status = $this->gateways->forPayment($payment)->pixStatus($payment);
@@ -146,6 +159,11 @@ class ProcessPaymentController extends Controller
         }
 
         $this->logWhenStatusChanges($payment, $status);
+
+        // com cartão em aberto, só o PIX pago decide: PIX falho ou cancelado não diz nada sobre o cartão
+        if ($payment->card_attempt_key !== null && $status->status !== StatusPaymentEnum::PAID) {
+            return;
+        }
 
         match ($status->status) {
             StatusPaymentEnum::PAID => $payment->update($payment->feeAttributesFor(PaymentMethodEnum::PIX) + [

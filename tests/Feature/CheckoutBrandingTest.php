@@ -81,7 +81,7 @@ class CheckoutBrandingTest extends TestCase
         Storage::fake('branding');
         [$config, $form] = $this->editor();
 
-        $form->fillForm(['checkout_logo_path' => UploadedFile::fake()->image('logo.png'), 'checkout_primary_color' => '#1D4ED8'])
+        $form->fillForm(['checkout_logo_path' => UploadedFile::fake()->image('LOGO.PNG'), 'checkout_primary_color' => '#1D4ED8'])
             ->call('save')
             ->assertHasNoFormErrors();
 
@@ -111,13 +111,16 @@ class CheckoutBrandingTest extends TestCase
         Storage::fake('branding');
         Storage::disk('branding')->put('victim.png', 'x');
         $victim = Config::factory()->create(['account_id' => Account::factory()->create()->id, 'checkout_logo_path' => 'victim.png']);
-        [$config, $form] = $this->editor();
+        [$config] = $this->editor();
 
-        // estado adulterado no navegador
-        $form->set('data.checkout_logo_path', ['k' => 'victim.png'])->call('save');
-        $this->assertNull($config->refresh()->checkout_logo_path);
+        // estado adulterado no navegador, inclusive com o mesmo arquivo escrito de outras formas
+        foreach (['victim.png', './victim.png', '/victim.png', 'x/../victim.png'] as $path) {
+            $form = Livewire::test(EditConfig::class, ['record' => $config->id]);
+            $form->set('data.checkout_logo_path', ['k' => $path])->call('save');
+            $this->assertNull($config->refresh()->checkout_logo_path, $path);
 
-        Livewire::test(EditConfig::class, ['record' => $config->id])->set('data.checkout_logo_path', [])->call('save');
+            Livewire::test(EditConfig::class, ['record' => $config->id])->set('data.checkout_logo_path', [])->call('save');
+        }
 
         Storage::disk('branding')->assertExists('victim.png');
         $this->assertSame('victim.png', Config::withoutGlobalScopes()->find($victim->id)->checkout_logo_path);
