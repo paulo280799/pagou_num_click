@@ -4,6 +4,7 @@ namespace Tests\Feature\Console;
 
 use App\Enums\StatusPaymentEnum;
 use App\Models\Account;
+use App\Models\Config;
 use App\Models\Payment;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -16,6 +17,7 @@ class ProcessWebhookTest extends TestCase
     public function test_notifies_client_and_marks_payment_as_notified_on_success(): void
     {
         $account = Account::factory()->create();
+        Config::factory()->create(['account_id' => $account->id]);
         $payment = Payment::factory()->paid()->create([
             'account_id' => $account->id,
             'notification_url' => 'https://client.test/webhook',
@@ -141,21 +143,27 @@ class ProcessWebhookTest extends TestCase
         $this->assertSame(5, $payment->refresh()->notification_attempts);
     }
 
-    public function test_webhook_secret_header_matches_config(): void
+    public function test_each_account_receives_only_its_own_secret_and_a_signed_body(): void
     {
-        config(['services.webhook_secret' => 'test-secret-123']);
+        config(['services.webhook_secret' => 'global-que-nao-pode-vazar']);
+        $secrets = [];
 
-        $account = Account::factory()->create();
-        Payment::factory()->paid()->create([
-            'account_id' => $account->id,
-            'notification_url' => 'https://client.test/webhook',
-        ]);
+        foreach (['a', 'b'] as $name) {
+            $account = Account::factory()->create();
+            $secrets[$name] = Config::factory()->create(['account_id' => $account->id])->webhookSecret();
+            Payment::factory()->paid()->create(['account_id' => $account->id, 'notification_url' => "https://{$name}.test/webhook"]);
+        }
 
-        Http::fake(['client.test/*' => Http::response([], 200)]);
+        Http::fake(['*' => Http::response([], 200)]);
 
         $this->artisan('app:process-webhook');
 
-        Http::assertSent(fn ($request) => $request->header('X-Webhook-Secret')[0] === 'test-secret-123');
+        $this->assertNotSame($secrets['a'], $secrets['b']);
+        foreach ($secrets as $name => $secret) {
+            Http::assertSent(fn ($request) => $request->url() === "https://{$name}.test/webhook"
+                && $request->header('X-Webhook-Secret') === [$secret]
+                && $request->header('X-Webhook-Signature') === ['sha256='.hash_hmac('sha256', $request->body(), $secret)]);
+        }
     }
 
     public function test_unreachable_url_does_not_block_other_payments(): void

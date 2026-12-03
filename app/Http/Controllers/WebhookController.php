@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use App\Models\Config;
 use App\Models\Payment;
 use App\Enums\StatusPaymentEnum;
 use Carbon\Carbon;
@@ -49,14 +50,17 @@ class WebhookController extends Controller
             return;
         }
         
+        // segredo DA CONTA dona do pagamento: um cliente nunca recebe o segredo de outro
+        $secret = Config::withoutGlobalScopes()->where('account_id', $payment->account_id)->first()?->webhookSecret();
+
+        $body = json_encode(['payment_id' => $payment->refExternal, 'status' => $payment->status]);
+
         try {
-            $response = Http::timeout(10)->withHeaders([
-                'Content-Type' => 'application/json',
-                'X-Webhook-Secret' => config('services.webhook_secret'), // ou env('WEBHOOK_SECRET')
-            ])->post($payment->notification_url, [
-                'payment_id' => $payment->refExternal,
-                'status' => $payment->status
-            ]);
+            $response = Http::timeout(10)->withHeaders($secret === null ? [] : [
+                'X-Webhook-Secret' => $secret,
+                // assinatura do corpo exatamente como enviado
+                'X-Webhook-Signature' => 'sha256='.hash_hmac('sha256', $body, $secret),
+            ])->withBody($body, 'application/json')->post($payment->notification_url);
         } catch (ConnectionException $e) {
             // URL inalcançável não pode travar a notificação dos demais pagamentos
             Log::error("Erro de conexão ao notificar o pagamento {$payment->id}: {$e->getMessage()}");

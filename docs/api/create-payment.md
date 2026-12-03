@@ -168,11 +168,12 @@ Somente cartão, dois itens (total R$ 225,50):
 Quando o pagamento sai de `PENDING`, enviamos `POST` para a `notification_url` da conta:
 
 ```
-X-Webhook-Secret: <WEBHOOK_SECRET>
+X-Webhook-Secret: <segredo da sua conta>
+X-Webhook-Signature: sha256=<HMAC-SHA256 do corpo>
 { "payment_id": "pedido-1001", "status": "PAID" }      // PAID | FAILED | CANCELED
 ```
 
-Responda `2xx` para confirmar. Falhas são reenviadas após 1 min, 5 min, 10 min, 30 min e 1 h; depois de 5 tentativas desistimos. Valide o `X-Webhook-Secret` e trate o evento de forma idempotente (pode chegar mais de uma vez).
+Responda `2xx` para confirmar. Falhas são reenviadas após 1 min, 5 min, 10 min, 30 min e 1 h; depois de 5 tentativas desistimos. O segredo é exclusivo da sua conta e aparece no painel em Configurações → Integração. Valide o `X-Webhook-Secret` (ou, melhor, a assinatura) e trate o evento de forma idempotente (pode chegar mais de uma vez).
 
 ## Notas de implementação
 

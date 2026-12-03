@@ -132,4 +132,15 @@ class CheckoutBrandingTest extends TestCase
 
         $this->get('/branding/nada.png')->assertNotFound();
     }
+
+    public function test_panel_shows_and_rotates_the_webhook_secret_of_the_account(): void
+    {
+        [$config, $form] = $this->editor();
+        $old = $config->webhookSecret();
+
+        $form->assertDontSee($old)->callFormComponentAction('webhook_secret_preview', 'rotateWebhookSecret');
+
+        $this->assertNotSame($old, $config->refresh()->webhook_secret);
+        $this->assertStringStartsWith('whsec_', $config->webhook_secret);
+    }
 }
