@@ -28,15 +28,17 @@ class PaymentTimerTest extends TestCase
         $this->assertGreaterThan(0, $component->get('timeLeft'));
     }
 
-    public function test_check_expiration_cancels_payment_when_expired(): void
+    public function test_check_expiration_never_cancels_an_expired_payment(): void
     {
         $account = Account::factory()->create();
         $payment = Payment::factory()->expired()->create(['account_id' => $account->id]);
 
         Livewire::test(PaymentTimer::class, ['paymentId' => $payment->id])
-            ->call('checkExpiration');
+            ->call('checkExpiration')
+            ->assertSet('timeLeft', 0);
 
-        $this->assertSame(StatusPaymentEnum::CANCELED, $payment->refresh()->status);
+        // quem cancela é o agendador, depois de perguntar ao gateway
+        $this->assertSame(StatusPaymentEnum::PENDING, $payment->refresh()->status);
     }
 
     public function test_check_expiration_updates_time_left_when_not_expired(): void
