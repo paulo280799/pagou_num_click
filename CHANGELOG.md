@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-03 (4)
+- **Endurecimento**:
+  - Cartão: sem resposta definitiva do Pagar.me (timeout, 502/504/52x) não há troca de gateway.
+  - `notification_url` precisa ser um endereço público; redirecionamentos não são seguidos. **Deploy**: com `APP_ENV` diferente de `local`/`testing` a proteção fica ligada.
+  - Dependências atualizadas dentro das versões principais atuais.
+
 ## 2026-12-03 (3)
 - **Segredo do webhook de saída por conta**, com assinatura do corpo (`X-Webhook-Signature`). Ver e trocar em Configurações. **Deploy**: rodar a migration com o `WEBHOOK_SECRET` atual no `.env`; as contas existentes continuam com ele.
 

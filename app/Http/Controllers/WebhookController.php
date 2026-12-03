@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use App\Models\Config;
 use App\Models\Payment;
+use App\Support\PublicUrl;
 use App\Enums\StatusPaymentEnum;
 use Carbon\Carbon;
 
@@ -55,8 +56,26 @@ class WebhookController extends Controller
 
         $body = json_encode(['payment_id' => $payment->refExternal, 'status' => $payment->status]);
 
+        $options = ['allow_redirects' => false]; // um redirecionamento poderia levar a um destino interno
+
+        if (! PublicUrl::privateAllowed()) {
+            $ip = PublicUrl::publicIp($payment->notification_url);
+
+            if ($ip === null) {
+                Log::error("Notificação recusada: a URL não aponta para um endereço público; pagamento {$payment->id}.");
+                $this->registerFailure($payment);
+
+                return;
+            }
+
+            // conecta no IP que acabou de ser conferido
+            $url = parse_url($payment->notification_url);
+            $port = $url['port'] ?? (strtolower($url['scheme']) === 'https' ? 443 : 80);
+            $options['curl'] = [CURLOPT_RESOLVE => ["{$url['host']}:{$port}:{$ip}"]];
+        }
+
         try {
-            $response = Http::timeout(10)->withHeaders($secret === null ? [] : [
+            $response = Http::timeout(10)->withOptions($options)->withHeaders($secret === null ? [] : [
                 'X-Webhook-Secret' => $secret,
                 // assinatura do corpo exatamente como enviado
                 'X-Webhook-Signature' => 'sha256='.hash_hmac('sha256', $body, $secret),
@@ -64,10 +83,7 @@ class WebhookController extends Controller
         } catch (ConnectionException $e) {
             // URL inalcançável não pode travar a notificação dos demais pagamentos
             Log::error("Erro de conexão ao notificar o pagamento {$payment->id}: {$e->getMessage()}");
-            $payment->update([
-                'notification_attempts' => $payment->notification_attempts + 1,
-                'last_notification_attempt' => now()
-            ]);
+            $this->registerFailure($payment);
             return;
         }
 
@@ -77,11 +93,16 @@ class WebhookController extends Controller
                 'is_notified' => true
             ]);
         } else {
-            Log::error("Erro ao notificar o pagamento {$payment->id}: {$response->body()}");
-            $payment->update([
-                'notification_attempts' => $payment->notification_attempts + 1,
-                'last_notification_attempt' => now()
-            ]);
+            Log::error("Erro ao notificar o pagamento {$payment->id}: HTTP {$response->status()}");
+            $this->registerFailure($payment);
         }
+    }
+
+    private function registerFailure(Payment $payment): void
+    {
+        $payment->update([
+            'notification_attempts' => $payment->notification_attempts + 1,
+            'last_notification_attempt' => now(),
+        ]);
     }
 }

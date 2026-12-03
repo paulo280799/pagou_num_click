@@ -474,6 +474,42 @@ Injected: 1"]))->assertStatus(422)->assertJsonValidationErrors('device_id');
         $this->assertCount(1, $this->pagarmeCalls());
     }
 
+    /** @dataProvider unansweredCharges */
+    public function test_charge_that_may_still_be_in_flight_never_switches_gateway(\Closure $failure): void
+    {
+        $p = $this->payment();
+        Http::fake([
+            // a busca ainda não acha nada, mas isso não prova que a cobrança não vai nascer
+            '*/v5/orders?code=*' => Http::response(['data' => []], 200),
+            '*/v5/orders' => $failure,
+        ]);
+
+        $this->pay($p, $this->pagarmePayload())->assertStatus(503)->assertJson(['status' => 'processing']);
+
+        $this->assertNotNull($p->refresh()->card_attempt_key);
+        $this->assertSame([], $this->mpCalls());
+    }
+
+    public static function unansweredCharges(): array
+    {
+        return [
+            'timeout' => [fn () => throw new \Illuminate\Http\Client\ConnectionException('cURL error 28: Operation timed out')],
+            'gateway timeout' => [fn () => Http::response('', 504)],
+            'bad gateway' => [fn () => Http::response('', 502)],
+        ];
+    }
+
+    public function test_connection_never_opened_can_still_fall_back(): void
+    {
+        $p = $this->payment();
+        Http::fake([
+            '*/v5/orders?code=*' => Http::response(['data' => []], 200),
+            '*/v5/orders' => fn () => throw new \Illuminate\Http\Client\ConnectionException('cURL error 7: Failed to connect'),
+        ]);
+
+        $this->pay($p, $this->pagarmePayload())->assertStatus(503)->assertJson(['status' => 'fallback']);
+    }
+
     public function test_pagarme_failure_with_inconclusive_reconciliation_stays_processing(): void
     {
         $p = $this->payment();

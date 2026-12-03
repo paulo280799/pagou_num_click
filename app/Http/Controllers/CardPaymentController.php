@@ -108,7 +108,8 @@ class CardPaymentController extends Controller
 
             $tenant->reportFailure($gateway);
 
-            $fallback = $this->tryInFlightFallback($tenant, $payment, $gateway);
+            // sem resposta definitiva não se troca de gateway: fica "processando" e o polling reconcilia
+            $fallback = $e->chargeMayBeInFlight() ? null : $this->tryInFlightFallback($tenant, $payment, $gateway);
 
             if ($fallback instanceof JsonResponse) {
                 return $fallback;

@@ -185,4 +185,37 @@ class ProcessWebhookTest extends TestCase
         $this->assertNotNull($bad->last_notification_attempt);
         $this->assertTrue((bool) $good->refresh()->is_notified);
     }
+
+    /** @dataProvider internalUrls */
+    public function test_internal_destinations_are_never_called(string $url): void
+    {
+        config(['tenancy.allow_private_webhook_urls' => false]);
+        $payment = Payment::factory()->paid()->create(['account_id' => Account::factory()->create()->id, 'notification_url' => $url]);
+        Http::fake();
+
+        $this->artisan('app:process-webhook')->assertSuccessful();
+
+        Http::assertNothingSent();
+        $this->assertSame(1, $payment->refresh()->notification_attempts);
+    }
+
+    public static function internalUrls(): array
+    {
+        return array_map(fn (string $url) => [$url], [
+            'http://localhost:3306/', 'http://127.0.0.1/', 'http://169.254.169.254/latest', 'http://10.0.0.1/',
+            'http://192.168.1.1/', 'http://100.64.0.1/', 'http://[::1]/', 'http://[::ffff:127.0.0.1]/', 'http://2130706433/',
+        ]);
+    }
+
+    public function test_public_destination_is_still_notified_with_the_guard_on(): void
+    {
+        config(['tenancy.allow_private_webhook_urls' => false]);
+        $payment = Payment::factory()->paid()->create(['account_id' => Account::factory()->create()->id, 'notification_url' => 'https://93.184.215.14/webhook']);
+        Http::fake(['*' => Http::response([], 200)]);
+
+        $this->artisan('app:process-webhook');
+
+        Http::assertSentCount(1);
+        $this->assertTrue((bool) $payment->refresh()->is_notified);
+    }
 }

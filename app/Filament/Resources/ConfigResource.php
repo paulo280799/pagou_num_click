@@ -6,6 +6,7 @@ use App\Filament\Resources\ConfigResource\Pages;
 use App\Filament\Resources\ConfigResource\RelationManagers;
 use App\Models\Config;
 use App\Support\CheckoutBranding;
+use App\Support\PublicUrl;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Notifications\Notification;
@@ -154,6 +155,11 @@ class ConfigResource extends Resource
                             ->label('URL de notificação (webhook)')
                             ->helperText('Recebe o aviso quando o pagamento muda de status.')
                             ->url()
+                            ->rule(fn () => function (string $attribute, $value, \Closure $fail) {
+                                if (! PublicUrl::privateAllowed() && PublicUrl::publicIp((string) $value) === null) {
+                                    $fail('Use um endereço público (http ou https). Endereços locais ou de rede interna não são aceitos.');
+                                }
+                            })
                             ->required()
                             ->maxLength(255),
                         Forms\Components\TextInput::make('redirect_url')
