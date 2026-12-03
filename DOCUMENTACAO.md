@@ -176,7 +176,7 @@ Cada conta cadastra no painel do próprio MP a URL com o seu id (mostrada na pá
 Lê `Authorization`, remove `Bearer `, calcula o SHA-256 e busca a `Config` por `api_token_hash` (ou pelo token anterior, enquanto a janela de rotação não expirou; `Config::findByToken`, sem scope) e define a conta no `TenantContext` — **nenhum `User` é logado** (antes pegava o primeiro `User` da conta). Token ausente/desconhecido → `401`. O `TenantContext` é o que faz `UserScope`, `Payment::creating` e a regra `unique` do `CheckoutRequest` funcionarem em requisições de API.
 
 ### Webhook de saída (para o cliente)
-`POST <notification_url>` com header `X-Webhook-Secret: <WEBHOOK_SECRET>` e corpo:
+`POST <notification_url>` com os headers `X-Webhook-Secret: <segredo da conta>` e `X-Webhook-Signature: sha256=<HMAC-SHA256 do corpo com o mesmo segredo>`. O segredo é **por conta** (`configs.webhook_secret`, criptografado; ver e trocar em Configurações → Integração); contas que existiam na migração `add_webhook_secret_to_configs_table` receberam o `WEBHOOK_SECRET` do `.env`. Corpo:
 ```json
 { "payment_id": "<refExternal>", "status": "PAID" }   // ou FAILED / CANCELED
 ```
@@ -245,7 +245,7 @@ Não há `.env.example` no repositório. Variáveis específicas do projeto, al�
 | `GATEWAYS_ENV_ACCOUNT_ID` | **Multi-tenant, opcional**: UUID de uma conta que usa as credenciais do `.env` (abaixo) como *fallback* ao vivo, sem linha em *Gateways*. No deploy a migration `seed_gateway_credentials_from_env` já copia o `.env` (criptografado) para cada conta existente, então a produção atual segue cobrando sem definir nada; contas criadas depois só cobram com o que cadastrarem. `*` vale para todas as contas e é **só para dev/teste** |
 | `URL_INTEGRATION` | Base URL do Pagar.me (`{url}/v5/orders`); global. As credenciais abaixo valem só para a conta de `GATEWAYS_ENV_ACCOUNT_ID` |
 | `USER_INTEGRATION` / `PASSWORD_INTEGRATION` | Basic Auth do Pagar.me |
-| `WEBHOOK_SECRET` | Enviado em `X-Webhook-Secret` nos webhooks de saída |
+| `WEBHOOK_SECRET` | Usado só pela migração que cria o segredo por conta: vira o segredo das contas já existentes. O envio usa `configs.webhook_secret` |
 | `STONE_PUBLIC_KEY_INTEGRATION` | Public key (`pk_...`) exposta ao browser para tokenizar o cartão. Precisa ser do **mesmo ambiente** (teste/produção) de `USER_INTEGRATION`. Sem ela a aba de cartão não aparece |
 | `CARD_STATEMENT_DESCRIPTOR` | Texto na fatura, até 13 caracteres (padrão `PAGOUNUMCLICK`) |
 | `CARD_HTTP_TIMEOUT` | Timeout (s) das chamadas ao provedor no fluxo de cartão e no polling (padrão 15) |

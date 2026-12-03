@@ -51,6 +51,7 @@ class TelescopeServiceProvider extends TelescopeApplicationServiceProvider
             'x-csrf-token',
             'x-xsrf-token',
             'authorization',
+            'x-webhook-secret',
         ]);
     }
 

@@ -210,7 +210,7 @@ webhooks:
       summary: Webhook — mudança de status do pagamento
       description: |
         Enviado para a `notification_url` configurada na conta quando o pagamento sai de `PENDING`
-        (`PAID`, `FAILED` ou `CANCELED`). Header `X-Webhook-Secret` traz o segredo compartilhado — valide-o.
+        (`PAID`, `FAILED` ou `CANCELED`). Header `X-Webhook-Secret` traz o segredo da sua conta (painel, Configurações) — valide-o. `X-Webhook-Signature` traz `sha256=<HMAC-SHA256 do corpo>` com o mesmo segredo.
         Qualquer resposta `2xx` conta como entregue. Falhas são reenviadas com espera crescente
         (1 min, 5 min, 10 min, 30 min, 1 h) e abandonadas após 5 tentativas.
       security: []

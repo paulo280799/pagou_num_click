@@ -119,6 +119,37 @@ class ConfigResource extends Resource
                                     Notification::make()->title('Token copiado')->success()->send();
                                 }))
                             ->columnSpanFull(),
+                        Forms\Components\TextInput::make('webhook_secret_preview')
+                            ->label('Segredo do webhook')
+                            ->helperText('Vai no header X-Webhook-Secret e assina o corpo (X-Webhook-Signature). Exclusivo da sua conta.')
+                            ->afterStateHydrated(fn (Forms\Components\TextInput $component) => $component->state('••••••••••••'))
+                            ->disabled()
+                            ->dehydrated(false)
+                            ->visibleOn('edit')
+                            ->suffixActions([
+                                Forms\Components\Actions\Action::make('showWebhookSecret')
+                                    ->icon('heroicon-m-eye')
+                                    ->tooltip('Mostrar segredo')
+                                    ->action(fn () => Notification::make()
+                                        ->title('Segredo do webhook')
+                                        ->body(Config::first()?->webhookSecret())
+                                        ->persistent()
+                                        ->send()),
+                                Forms\Components\Actions\Action::make('rotateWebhookSecret')
+                                    ->icon('heroicon-m-arrow-path')
+                                    ->color('danger')
+                                    ->tooltip('Gerar novo segredo')
+                                    ->requiresConfirmation()
+                                    ->modalHeading('Gerar novo segredo do webhook?')
+                                    ->modalDescription('O segredo atual deixa de valer na hora: atualize o seu sistema em seguida, ou ele vai recusar as próximas notificações.')
+                                    ->action(fn () => Notification::make()
+                                        ->title('Novo segredo do webhook')
+                                        ->body(Config::first()?->rotateWebhookSecret())
+                                        ->success()
+                                        ->persistent()
+                                        ->send()),
+                            ])
+                            ->columnSpanFull(),
                         Forms\Components\TextInput::make('notification_url')
                             ->label('URL de notificação (webhook)')
                             ->helperText('Recebe o aviso quando o pagamento muda de status.')

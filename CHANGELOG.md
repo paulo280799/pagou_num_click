@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-03 (3)
+- **Segredo do webhook de saída por conta**, com assinatura do corpo (`X-Webhook-Signature`). Ver e trocar em Configurações. **Deploy**: rodar a migration com o `WEBHOOK_SECRET` atual no `.env`; as contas existentes continuam com ele.
+
 ## 2026-12-03 (2)
 - **Endurecimento**:
   - Cobrança com tentativa de cartão sem resultado não é mais cancelada (nem por expiração, nem por PIX falho); fica pendente com alerta no log para conferência manual.

@@ -40,12 +40,13 @@ class Config extends Model
         'account_id',
     ];
 
-    protected $hidden = ['api_token_hash', 'previous_api_token_hash'];
+    protected $hidden = ['api_token_hash', 'previous_api_token_hash', 'webhook_secret'];
 
     protected $casts = [
         'api_token_last_used_at' => 'datetime',
         'previous_api_token_expires_at' => 'datetime',
         'duration' => 'integer',
+        'webhook_secret' => 'encrypted',
         'card_installments_enabled' => 'boolean',
         'card_max_installments' => 'integer',
         'pix_fee_percent' => 'float',
@@ -155,6 +156,28 @@ class Config extends Model
         return $token;
     }
 
+    public static function generateWebhookSecret(): string
+    {
+        return 'whsec_'.Str::random(40);
+    }
+
+    /** Segredo dos webhooks enviados a ESTA conta; é criado na primeira necessidade se ainda não houver. */
+    public function webhookSecret(): string
+    {
+        if (blank($this->webhook_secret)) {
+            $this->forceFill(['webhook_secret' => self::generateWebhookSecret()])->saveQuietly();
+        }
+
+        return $this->webhook_secret;
+    }
+
+    public function rotateWebhookSecret(): string
+    {
+        $this->forceFill(['webhook_secret' => $secret = self::generateWebhookSecret()])->save();
+
+        return $secret;
+    }
+
     /** Prefixo + máscara para exibir no painel sem revelar o token. */
     public function maskedApiToken(): ?string
     {
@@ -169,6 +192,10 @@ class Config extends Model
         static::creating(function ($item) {
 
             $item->account_id = $item->account_id ?: app(TenantContext::class)->requireAccountId();
+
+            if (blank($item->webhook_secret)) {
+                $item->webhook_secret = self::generateWebhookSecret();
+            }
 
             if (empty($item->api_token_hash)) {
                 // token gerado na criação; o valor puro fica em $item->api_token só nesta instância
