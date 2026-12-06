@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-06
+- **Botões do checkout usam a cor secundária**: fundo = secundária, hover = secundária misturada 18% com branco (se escura) ou preto (se clara), calculado em `CheckoutBranding` (`--brand-2-hover`). Antes o botão usava a primária e ficava invisível com primária branca. No visual padrão o botão passa do verde `#00B389` para `#0D8A6F`.
 - **Fix link de convite 403**: o link era assinado em `https` (`forceScheme`) mas a validação usava o esquema visto pela requisição (`http` quando o proxy da hospedagem não está no `TrustProxies`), então a assinatura nunca batia. Com `APP_URL` em https a requisição web passa a ser tratada como https (`HTTPS=on` e porta 443; sem a porta o host virava `dominio:80` e o clique em "Reenviar convite" dava 404 no painel). Não era fuso horário (`expires` do log = +7 dias corretos).
 - **Migration `sessions`/`cache`/`cache_locks`**: faltavam as tabelas dos drivers `database` (erro `Table 'sessions' doesn't exist` no Laravel Cloud). `sessions.user_id` é UUID. **Deploy**: `php artisan migrate --force`; manter `SESSION_DRIVER=database` e `CACHE_STORE=database`.
 - **Filament 5.12 + Livewire 4.4**: página Gateways reescrita no modelo `Schema`; `config/livewire.php` com `component_layout` próprio; preset do Tailwind removido; assets do Filament regenerados. **Deploy**: junto com o Laravel 13 (deploy único).

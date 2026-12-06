@@ -43,7 +43,7 @@ class CheckoutBrandingTest extends TestCase
     public function test_checkout_without_customization_keeps_the_default_identity(): void
     {
         $this->checkout([])
-            ->assertSee('--brand: #00B389; --brand-2: #0D8A6F; --brand-soft: #E4F7EF; --brand-on: #FFFFFF;', false)
+            ->assertSee('--brand: #00B389; --brand-2: #0D8A6F; --brand-2-hover: color-mix(in srgb, #FFFFFF 18%, #0D8A6F); --brand-soft: #E4F7EF; --brand-on: #FFFFFF;', false)
             ->assertSee('--header-bg: #FFFFFF;', false)
             ->assertSee('--tab-bg: #FFFFFF;', false)
             ->assertDontSee('/branding/', false);

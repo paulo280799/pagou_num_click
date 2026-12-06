@@ -99,7 +99,7 @@
         </fieldset>
 
         <button type="submit" :disabled="busy || locked"
-            class="w-full min-h-[44px] px-4 py-3.5 border-0 rounded-xl bg-[var(--brand)] hover:bg-[var(--brand-2)] hover:text-[color:var(--brand-2-on)] disabled:opacity-60 disabled:cursor-not-allowed text-[color:var(--brand-on)] text-[15px] font-semibold flex items-center justify-center gap-2 transition-colors">
+            class="w-full min-h-[44px] px-4 py-3.5 border-0 rounded-xl bg-[var(--brand-2)] hover:bg-[var(--brand-2-hover)] disabled:opacity-60 disabled:cursor-not-allowed text-[color:var(--brand-2-on)] text-[15px] font-semibold flex items-center justify-center gap-2 transition-colors">
             <svg x-show="busy" x-cloak class="animate-spin" width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity=".3" stroke-width="3"/><path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
             <span x-text="busy ? 'Processando...' : 'Pagar ' + amountLabel"></span>
         </button>

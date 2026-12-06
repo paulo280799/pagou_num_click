@@ -36,7 +36,7 @@
         <div class="bg-white border border-[#E8E6DF] rounded-xl px-3.5 py-3 font-mono text-[11px] text-[#6B6A64] leading-relaxed max-h-[66px] overflow-hidden text-ellipsis break-all" id="pix-key">{{ $copyPaste }}</div>
         <button
             type="button"
-            class="w-full min-h-[44px] px-4 py-3.5 border-0 rounded-xl bg-[var(--brand)] hover:bg-[var(--brand-2)] hover:text-[color:var(--brand-2-on)] text-[color:var(--brand-on)] text-[15px] font-semibold cursor-pointer flex items-center justify-center gap-2 transition-colors"
+            class="w-full min-h-[44px] px-4 py-3.5 border-0 rounded-xl bg-[var(--brand-2)] hover:bg-[var(--brand-2-hover)] text-[color:var(--brand-2-on)] text-[15px] font-semibold cursor-pointer flex items-center justify-center gap-2 transition-colors"
             @click="
                 navigator.clipboard.writeText(document.getElementById('pix-key').innerText).then(() => {
                     copied = true;

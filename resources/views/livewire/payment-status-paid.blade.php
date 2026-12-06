@@ -40,7 +40,7 @@
     @if (!empty($redirectUrl))
         <a
             href="{{ $redirectUrl }}"
-            class="w-full min-h-[44px] px-4 py-[15px] border-0 rounded-xl bg-[var(--brand)] hover:bg-[var(--brand-2)] hover:text-[color:var(--brand-2-on)] text-[color:var(--brand-on)] text-[15px] font-semibold text-center transition-colors"
+            class="w-full min-h-[44px] px-4 py-[15px] border-0 rounded-xl bg-[var(--brand-2)] hover:bg-[var(--brand-2-hover)] text-[color:var(--brand-2-on)] text-[15px] font-semibold text-center transition-colors"
         >
             Voltar à loja
         </a>

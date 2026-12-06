@@ -61,7 +61,11 @@ class CheckoutBranding
             ]
             : ['#FFFFFF', '#141413', '#6B6A64', '#E8E6DF', '#FFFFFF', '#141413', '#E8E6DF', '#6B6A64'];
 
-        return "--brand: {$this->primary}; --brand-2: {$this->secondary}; --brand-soft: {$soft};"
+        // hover do botão: a secundária clareada (se escura) ou escurecida (se clara), sempre visível
+        $hoverTarget = $textOnSecondary === '#FFFFFF' ? '#FFFFFF' : '#000000';
+        $secondaryHover = "color-mix(in srgb, {$hoverTarget} 18%, {$this->secondary})";
+
+        return "--brand: {$this->primary}; --brand-2: {$this->secondary}; --brand-2-hover: {$secondaryHover}; --brand-soft: {$soft};"
             ." --brand-on: {$textOnPrimary}; --brand-2-on: {$textOnSecondary};"
             ." --header-bg: {$headerBg}; --header-text: {$headerText}; --header-muted: {$headerMuted}; --header-line: {$headerLine};"
             ." --tab-bg: {$tabBg}; --tab-text: {$tabText}; --frame: {$frame}; --accent: {$accent};";
