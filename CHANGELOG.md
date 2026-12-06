@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-06
+- **Ambiente local em PHP 8.5**: Sail passa a usar `docker/8.5` (imagem `sail-8.5/app`); os 534 testes seguem verdes ainda no Laravel 10.
+- **Preparação para Laravel 13** (sem mudança de comportamento): `@dataProvider` virou atributo `#[DataProvider]` nos testes; `config/database.php` usa `\Pdo\Mysql::ATTR_SSL_CA` no PHP 8.5; teste novo de isolamento entre contas em `where` aninhado.
+
 ## 2026-12-03 (4)
 - **Endurecimento**:
   - Cartão: sem resposta definitiva do Pagar.me (timeout, 502/504/52x) não há troca de gateway.
