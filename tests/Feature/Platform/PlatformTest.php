@@ -172,6 +172,18 @@ class PlatformTest extends TestCase
         Notification::assertNothingSent();
     }
 
+    public function test_resend_invite_action_sends_the_invitation(): void
+    {
+        $account = Account::factory()->create();
+        $owner = User::factory()->create(['account_id' => $account->id]);
+        $owner->forceFill(['invitation_pending' => true])->save();
+        $this->asAdmin();
+
+        Notification::fake();
+        Livewire::test(ListPlatformAccounts::class)->callTableAction('resendInvite', $account->id)->assertHasNoTableActionErrors();
+        Notification::assertSentTo($owner, \App\Notifications\AccountInvitation::class);
+    }
+
     public function test_suspended_account_gets_403_on_the_api_and_reactivation_restores_it(): void
     {
         $account = Account::factory()->create();

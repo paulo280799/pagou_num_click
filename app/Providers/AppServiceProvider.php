@@ -31,7 +31,9 @@ class AppServiceProvider extends ServiceProvider
             // links assinados (convite) são gerados em https; se o proxy não é confiável o Laravel valida a
             // assinatura contra http e responde 403 — alinhamos o esquema da requisição ao do APP_URL
             if (! $this->app->runningInConsole()) {
+                // a porta junto: https com porta 80 faz o Laravel montar o host como `dominio:80` e quebra URLs/assinaturas
                 $this->app['request']->server->set('HTTPS', 'on');
+                $this->app['request']->server->set('SERVER_PORT', 443);
             }
         }
     }
