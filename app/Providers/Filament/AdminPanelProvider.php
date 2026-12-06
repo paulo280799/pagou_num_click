@@ -2,25 +2,23 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Pages\Auth\Register;
+use App\Http\Middleware\KeepSuperAdminsOnPlatform;
+use Filament\FontProviders\GoogleFontProvider;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
-use Filament\Pages;
 use Filament\Panel;
 use Filament\PanelProvider;
-use Filament\FontProviders\GoogleFontProvider;
-use Filament\Widgets;
+use Filament\View\PanelsRenderHook;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
-use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\HtmlString;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
-use Filament\Navigation\MenuItem;
-use Filament\View\PanelsRenderHook;
-
-use App\Filament\Pages\Auth\Register;
 
 class AdminPanelProvider extends PanelProvider
 {
@@ -31,7 +29,7 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->login()
             ->brandName(fn () => auth()->user()?->account?->name ?? config('app.name'))
-            //->registration(Register::class)
+            // ->registration(Register::class)
             // identidade única com a landing e o checkout: verde #00B389 + neutros quentes (ver config/brand.php)
             ->colors([
                 'primary' => config('brand.primary'),
@@ -46,7 +44,7 @@ class AdminPanelProvider extends PanelProvider
             // Abas da lista de pagamentos: à esquerda (o Filament as centraliza com mx-auto) e coladas na tabela.
             ->renderHook(PanelsRenderHook::STYLES_AFTER, fn () => view('filament.theme'))
             ->renderHook(PanelsRenderHook::PAGE_START, fn () => auth()->user()?->account?->isSuspended()
-                ? new \Illuminate\Support\HtmlString('<div style="padding:12px 16px;border-radius:10px;background:#FBEAE3;color:#C1440E;font-weight:600;margin-bottom:16px">Esta conta está suspensa: a API não aceita novas cobranças. Fale com o suporte para reativar.</div>')
+                ? new HtmlString('<div style="padding:12px 16px;border-radius:10px;background:#FBEAE3;color:#C1440E;font-weight:600;margin-bottom:16px">Esta conta está suspensa: a API não aceita novas cobranças. Fale com o suporte para reativar.</div>')
                 : '')
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\\Filament\\Pages')
@@ -56,10 +54,10 @@ class AdminPanelProvider extends PanelProvider
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
                 StartSession::class,
-                \App\Http\Middleware\KeepSuperAdminsOnPlatform::class,
+                KeepSuperAdminsOnPlatform::class,
                 AuthenticateSession::class,
                 ShareErrorsFromSession::class,
-                VerifyCsrfToken::class,
+                PreventRequestForgery::class,
                 SubstituteBindings::class,
                 DisableBladeIconComponents::class,
                 DispatchServingFilamentEvent::class,
