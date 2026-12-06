@@ -28,6 +28,9 @@
                 App\Enums\StatusPaymentEnum::PAID,
             ]))
             <livewire:payment-status-canceled :status="$payment->status" />
+        @elseif ($expired)
+            {{-- vencida e ainda PENDING: o agendador cancela em seguida; a tela já avisa (o polling segue e vira PAID se houver pagamento) --}}
+            <livewire:payment-status-canceled :status="App\Enums\StatusPaymentEnum::CANCELED" />
         @elseif ($payment->status === App\Enums\StatusPaymentEnum::PENDING)
             <livewire:payment-status-pending :payment-id="$payment->id" :qr-code="$payment->qrCode" :copy-paste="$payment->copyPaste" :amount="$payment->amount" />
         @endif

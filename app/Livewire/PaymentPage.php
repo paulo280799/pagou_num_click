@@ -2,9 +2,11 @@
 
 namespace App\Livewire;
 
+use App\Enums\StatusPaymentEnum;
 use App\Models\Config;
 use App\Models\Payment;
 use App\Support\CheckoutBranding;
+use Carbon\Carbon;
 use Livewire\Attributes\On;
 use Livewire\Component;
 
@@ -36,6 +38,10 @@ class PaymentPage extends Component
         );
 
         return view('livewire.payment-page', [
+            // tentativa de cartão em análise nunca mostra "tempo esgotado": o resultado ainda pode ser aprovado
+            'expired' => $this->payment->status === StatusPaymentEnum::PENDING
+                && $this->payment->card_attempt_key === null
+                && Carbon::parse($this->payment->expirationDate)->isPast(),
             'logoUrl' => $branding->logoUrl,
             'merchantName' => $merchantName,
             'merchantInitial' => mb_strtoupper(mb_substr($merchantName, 0, 1)),

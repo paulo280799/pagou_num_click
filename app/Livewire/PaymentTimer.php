@@ -31,6 +31,9 @@ class PaymentTimer extends Component
     public function checkExpiration()
     {
         $this->timeLeft = max(0, (int) now()->diffInSeconds($this->freshPayment()->expirationDate, false));
+
+        // zerou: a página relê a cobrança e troca para "tempo esgotado" sem recarregar
+        $this->dispatch('payment-updated');
     }
 
     /** MM:SS; com 1 h ou mais, H:MM:SS (o mesmo formato do countdown em JS). */

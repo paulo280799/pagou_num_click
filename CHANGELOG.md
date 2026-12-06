@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-06
+- **Checkout troca para "Tempo esgotado" sozinho**: ao zerar o cronômetro a página relê a cobrança e, vencida e ainda `PENDING` (sem tentativa de cartão em análise), mostra a tela de tempo esgotado sem esperar o agendador; o polling continua e vira "pago" se o pagamento chegar. O status só muda pelo agendador, como antes.
 - **Botões do checkout usam a cor secundária**: fundo = secundária, hover = secundária misturada 18% com branco (se escura) ou preto (se clara), calculado em `CheckoutBranding` (`--brand-2-hover`). Antes o botão usava a primária e ficava invisível com primária branca. No visual padrão o botão passa do verde `#00B389` para `#0D8A6F`.
 - **Fix link de convite 403**: o link era assinado em `https` (`forceScheme`) mas a validação usava o esquema visto pela requisição (`http` quando o proxy da hospedagem não está no `TrustProxies`), então a assinatura nunca batia. Com `APP_URL` em https a requisição web passa a ser tratada como https (`HTTPS=on` e porta 443; sem a porta o host virava `dominio:80` e o clique em "Reenviar convite" dava 404 no painel). Não era fuso horário (`expires` do log = +7 dias corretos).
 - **Migration `sessions`/`cache`/`cache_locks`**: faltavam as tabelas dos drivers `database` (erro `Table 'sessions' doesn't exist` no Laravel Cloud). `sessions.user_id` é UUID. **Deploy**: `php artisan migrate --force`; manter `SESSION_DRIVER=database` e `CACHE_STORE=database`.
