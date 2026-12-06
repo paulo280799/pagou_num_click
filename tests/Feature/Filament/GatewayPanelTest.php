@@ -8,6 +8,7 @@ use App\Filament\Resources\PaymentResource\Pages\ListPayments;
 use App\Models\Account;
 use App\Models\Payment;
 use App\Models\User;
+use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -64,13 +65,13 @@ class GatewayPanelTest extends TestCase
         ]);
 
         Livewire::test(ListPayments::class)
-            ->mountTableAction('view', $payment)
-            ->assertSee('Dados técnicos')
-            ->assertSee('Gateway do Pix')
-            ->assertSee('Gateway do cartão')
-            ->assertSee('Status no provedor')
-            ->assertSee('in_process')
-            ->assertSee('pending_contingency');
+            ->mountAction(TestAction::make('view')->table($payment))
+            ->assertMountedActionModalSee('Dados técnicos')
+            ->assertMountedActionModalSee('Gateway do Pix')
+            ->assertMountedActionModalSee('Gateway do cartão')
+            ->assertMountedActionModalSee('Status no provedor')
+            ->assertMountedActionModalSee('in_process')
+            ->assertMountedActionModalSee('pending_contingency');
     }
 
     public function test_view_modal_hides_gateway_rows_for_legacy_payments(): void
@@ -78,9 +79,9 @@ class GatewayPanelTest extends TestCase
         $payment = $this->make(['pix_gateway' => null, 'card_gateway' => null]);
 
         Livewire::test(ListPayments::class)
-            ->mountTableAction('view', $payment)
-            ->assertDontSee('Gateway do Pix')
-            ->assertDontSee('Status no provedor');
+            ->mountAction(TestAction::make('view')->table($payment))
+            ->assertMountedActionModalDontSee('Gateway do Pix')
+            ->assertMountedActionModalDontSee('Status no provedor');
     }
 
     public function test_report_csv_has_the_gateway_as_last_column(): void

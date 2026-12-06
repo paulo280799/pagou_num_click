@@ -20,7 +20,10 @@ use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Filament\Schemas\Components\Actions;
+use Filament\Schemas\Components\EmbeddedSchema;
 use Filament\Schemas\Components\Fieldset;
+use Filament\Schemas\Components\Form;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Illuminate\Support\HtmlString;
@@ -53,8 +56,6 @@ class GatewayCredentialsPage extends Page implements HasForms
     protected static ?string $slug = 'gateways';
 
     protected static ?int $navigationSort = 4;
-
-    protected string $view = 'filament.pages.gateway-credentials';
 
     /** @var array<string, mixed> */
     public ?array $data = [];
@@ -236,6 +237,16 @@ class GatewayCredentialsPage extends Page implements HasForms
                         $this->feeFieldset('mp_', 'Usadas só nas vendas processadas pelo Mercado Pago, confirmadas daqui em diante. Em branco: a tarifa aparece como "Não configurada".'),
                     ]),
             ]);
+    }
+
+    public function content(Schema $schema): Schema
+    {
+        return $schema->components([
+            Form::make([EmbeddedSchema::make('form')])
+                ->id('form')
+                ->livewireSubmitHandler('save')
+                ->footer([Actions::make($this->getFormActions())]),
+        ]);
     }
 
     protected function getFormActions(): array

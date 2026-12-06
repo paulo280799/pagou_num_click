@@ -8,6 +8,7 @@ use App\Filament\Resources\PaymentResource\Pages\ListPayments;
 use App\Models\Account;
 use App\Models\Payment;
 use App\Models\User;
+use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -72,10 +73,10 @@ class PaymentsPageTest extends TestCase
 
         $tabs = Livewire::test(ListPayments::class)->instance()->getTabs();
 
-        $this->assertSame(2, $tabs['all']->getBadge());
-        $this->assertSame(1, $tabs['pending']->getBadge());
-        $this->assertSame(1, $tabs['paid']->getBadge());
-        $this->assertSame(0, $tabs['canceled']->getBadge());
+        $this->assertSame('2', $tabs['all']->getBadge());
+        $this->assertSame('1', $tabs['pending']->getBadge());
+        $this->assertSame('1', $tabs['paid']->getBadge());
+        $this->assertSame('0', $tabs['canceled']->getBadge());
     }
 
     public function test_search_by_external_reference(): void
@@ -141,16 +142,16 @@ class PaymentsPageTest extends TestCase
         ]);
 
         Livewire::test(ListPayments::class)
-            ->mountTableAction('view', $payment)
-            ->assertSee('Cliente')
-            ->assertSee('Maria Silva')
-            ->assertSee('maria@test.com')
-            ->assertSee('***.456.789-**')
-            ->assertDontSee('12345678909')
-            ->assertSee('Pago em')
-            ->assertSee('Fechar')
-            ->assertSee('Dados técnicos')
-            ->assertSee('or_abc123');
+            ->mountAction(TestAction::make('view')->table($payment))
+            ->assertMountedActionModalSee('Cliente')
+            ->assertMountedActionModalSee('Maria Silva')
+            ->assertMountedActionModalSee('maria@test.com')
+            ->assertMountedActionModalSee('***.456.789-**')
+            ->assertMountedActionModalDontSee('12345678909')
+            ->assertMountedActionModalSee('Pago em')
+            ->assertMountedActionModalSee('Fechar')
+            ->assertMountedActionModalSee('Dados técnicos')
+            ->assertMountedActionModalSee('or_abc123');
     }
 
     public function test_details_hide_customer_section_when_absent_and_show_expiry_when_pending(): void
@@ -158,9 +159,9 @@ class PaymentsPageTest extends TestCase
         $payment = $this->make('pending');
 
         Livewire::test(ListPayments::class)
-            ->mountTableAction('view', $payment)
-            ->assertDontSee('Maria')
-            ->assertSee('Expira em')
-            ->assertDontSee('Pago em');
+            ->mountAction(TestAction::make('view')->table($payment))
+            ->assertMountedActionModalDontSee('Maria')
+            ->assertMountedActionModalSee('Expira em')
+            ->assertMountedActionModalDontSee('Pago em');
     }
 }
