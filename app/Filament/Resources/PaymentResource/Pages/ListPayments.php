@@ -2,12 +2,12 @@
 
 namespace App\Filament\Resources\PaymentResource\Pages;
 
-use App\Filament\Resources\PaymentResource;
-use Filament\Actions;
-use Filament\Resources\Pages\ListRecords;
 use App\Enums\StatusPaymentEnum;
+use App\Filament\Resources\PaymentResource;
 use App\Models\Payment;
-use Filament\Resources\Components\Tab;
+use Filament\Actions\CreateAction;
+use Filament\Resources\Pages\ListRecords;
+use Filament\Schemas\Components\Tabs\Tab;
 use Illuminate\Database\Eloquent\Builder;
 
 class ListPayments extends ListRecords
@@ -17,7 +17,7 @@ class ListPayments extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            Actions\CreateAction::make(),
+            CreateAction::make(),
         ];
     }
 

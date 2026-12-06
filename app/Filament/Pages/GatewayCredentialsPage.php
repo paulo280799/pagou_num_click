@@ -11,17 +11,18 @@ use App\Models\Payment;
 use App\Services\Gateways\CredentialTester;
 use App\Services\Gateways\GatewayManager;
 use App\Support\TenantContext;
+use Closure;
 use Filament\Actions\Action;
-use Filament\Forms\Components\Fieldset;
 use Filament\Forms\Components\Placeholder;
-use Filament\Forms\Components\Section;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
-use Filament\Forms\Form;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Filament\Schemas\Components\Fieldset;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
 use Illuminate\Support\HtmlString;
 
 /**
@@ -43,7 +44,7 @@ class GatewayCredentialsPage extends Page implements HasForms
         'card_fee_percent_7_12x' => 'Cartão 7x a 12x',
     ];
 
-    protected static ?string $navigationIcon = 'heroicon-o-key';
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-key';
 
     protected static ?string $navigationLabel = 'Gateways';
 
@@ -53,7 +54,7 @@ class GatewayCredentialsPage extends Page implements HasForms
 
     protected static ?int $navigationSort = 4;
 
-    protected static string $view = 'filament.pages.gateway-credentials';
+    protected string $view = 'filament.pages.gateway-credentials';
 
     /** @var array<string, mixed> */
     public ?array $data = [];
@@ -172,14 +173,14 @@ class GatewayCredentialsPage extends Page implements HasForms
             ]);
     }
 
-    public function form(Form $form): Form
+    public function form(Schema $schema): Schema
     {
         $redundancy = app(GatewayManager::class)->forTenant()->hasRedundancy();
 
-        return $form
+        return $schema
             ->statePath('data')
             ->columns(1)
-            ->schema([
+            ->components([
                 Placeholder::make('redundancy')
                     ->hiddenLabel()
                     ->content(new HtmlString($redundancy
@@ -214,7 +215,7 @@ class GatewayCredentialsPage extends Page implements HasForms
                         Placeholder::make('mp_status')->hiddenLabel()->content(fn () => $this->statusLine(GatewayEnum::MERCADOPAGO))->columnSpanFull(),
                         Toggle::make('mp_enabled')->label('Ativo')->columnSpanFull(),
                         TextInput::make('mp_access_token')->label('Access token')->password()->autocomplete(false)->maxLength(255)
-                            ->rule(fn () => function (string $attribute, $value, \Closure $fail) {
+                            ->rule(fn () => function (string $attribute, $value, Closure $fail) {
                                 if (preg_match(self::MP_PUBLIC_KEY, (string) $value)) {
                                     $fail('Isto parece a chave pública. Aqui vai o Access Token (APP_USR-... ou TEST-..., bem mais longo).');
                                 } elseif (! preg_match('/^(APP_USR|TEST)-/', (string) $value)) {

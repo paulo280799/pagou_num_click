@@ -13,11 +13,11 @@ class DashboardChart extends ChartWidget
 {
     use InteractsWithPageFilters;
 
-    protected static ?string $heading = 'Gráfico de cobranças';
+    protected ?string $heading = 'Gráfico de cobranças';
 
     protected static ?int $sort = 2;
 
-    protected static ?string $maxHeight = '320px';
+    protected ?string $maxHeight = '320px';
 
     protected int|string|array $columnSpan = 'full';
 
@@ -38,7 +38,7 @@ class DashboardChart extends ChartWidget
 
     protected function getData(): array
     {
-        $period = DashboardPeriodEnum::fromFilters($this->filters);
+        $period = DashboardPeriodEnum::fromFilters($this->pageFilters);
         $volume = $this->filter !== 'count';
 
         $rows = $period->applyTo(Payment::query())

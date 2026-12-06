@@ -2,12 +2,19 @@
 
 namespace App\Filament\Platform\Resources;
 
-use App\Filament\Platform\Resources\PlatformAdminResource\Pages;
+use App\Filament\Platform\Resources\PlatformAdminResource\Pages\CreatePlatformAdmin;
+use App\Filament\Platform\Resources\PlatformAdminResource\Pages\EditPlatformAdmin;
+use App\Filament\Platform\Resources\PlatformAdminResource\Pages\ListPlatformAdmins;
 use App\Models\User;
-use Filament\Forms;
-use Filament\Forms\Form;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\EditAction;
+use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
-use Filament\Tables;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Schema;
+use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -18,7 +25,7 @@ class PlatformAdminResource extends Resource
 
     protected static ?string $slug = 'administradores';
 
-    protected static ?string $navigationIcon = 'heroicon-o-shield-check';
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-shield-check';
 
     protected static ?string $navigationLabel = 'Administradores';
 
@@ -34,16 +41,16 @@ class PlatformAdminResource extends Resource
         return parent::getEloquentQuery()->where('is_super_admin', true);
     }
 
-    public static function form(Form $form): Form
+    public static function form(Schema $schema): Schema
     {
-        return $form->schema([
-            Forms\Components\Section::make('Dados do administrador')
+        return $schema->components([
+            Section::make('Dados do administrador')
                 ->description('Acesso total ao painel da plataforma: contas, convites, suspensão e Telescope.')
                 ->schema([
-                    Forms\Components\TextInput::make('name')->label('Nome')->required()->maxLength(255),
-                    Forms\Components\TextInput::make('email')->label('E-mail')->email()->required()->maxLength(255)
+                    TextInput::make('name')->label('Nome')->required()->maxLength(255),
+                    TextInput::make('email')->label('E-mail')->email()->required()->maxLength(255)
                         ->unique('users', 'email', ignoreRecord: true),
-                    Forms\Components\TextInput::make('password')
+                    TextInput::make('password')
                         ->label(fn (string $operation) => $operation === 'create' ? 'Senha' : 'Nova senha')
                         ->helperText(fn (string $operation) => $operation === 'create' ? 'Mínimo de 8 caracteres.' : 'Em branco, mantém a senha atual.')
                         ->password()->revealable()->autocomplete('new-password')
@@ -52,9 +59,9 @@ class PlatformAdminResource extends Resource
                         ->same('passwordConfirmation')
                         // só grava quando preenchida (o cast `hashed` do User faz o hash)
                         ->dehydrated(fn ($state) => filled($state)),
-                    Forms\Components\TextInput::make('passwordConfirmation')
+                    TextInput::make('passwordConfirmation')
                         ->label('Repita a senha')->password()->revealable()->autocomplete('new-password')
-                        ->required(fn (string $operation, Forms\Get $get) => $operation === 'create' || filled($get('password')))
+                        ->required(fn (string $operation, Get $get) => $operation === 'create' || filled($get('password')))
                         ->dehydrated(false),
                 ])->columns(1),
         ]);
@@ -65,21 +72,21 @@ class PlatformAdminResource extends Resource
         return $table
             ->defaultSort('name')
             ->columns([
-                Tables\Columns\TextColumn::make('name')->label('Nome')->searchable()->weight('bold')
+                TextColumn::make('name')->label('Nome')->searchable()->weight('bold')
                     ->description(fn (User $u) => $u->id === auth()->id() ? 'Você' : null),
-                Tables\Columns\TextColumn::make('email')->label('E-mail')->searchable(),
-                Tables\Columns\TextColumn::make('created_at')->label('Criado em')->dateTime('d/m/Y'),
+                TextColumn::make('email')->label('E-mail')->searchable(),
+                TextColumn::make('created_at')->label('Criado em')->dateTime('d/m/Y'),
             ])
-            ->actions([
-                Tables\Actions\EditAction::make(),
-                Tables\Actions\DeleteAction::make()
+            ->recordActions([
+                EditAction::make(),
+                DeleteAction::make()
                     // não remove a si mesmo nem o último administrador (ninguém mais operaria a plataforma)
                     ->hidden(fn (User $u) => $u->id === auth()->id())
                     ->modalHeading('Remover administrador?')
                     ->modalDescription('O usuário deixa de existir e perde todo acesso. Isto não pode ser desfeito.')
-                    ->before(function (Tables\Actions\DeleteAction $action) {
+                    ->before(function (DeleteAction $action) {
                         if (User::where('is_super_admin', true)->count() <= 1) {
-                            \Filament\Notifications\Notification::make()->title('É preciso manter ao menos um administrador.')->danger()->send();
+                            Notification::make()->title('É preciso manter ao menos um administrador.')->danger()->send();
                             $action->cancel();
                         }
                     }),
@@ -89,9 +96,9 @@ class PlatformAdminResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => Pages\ListPlatformAdmins::route('/'),
-            'create' => Pages\CreatePlatformAdmin::route('/create'),
-            'edit' => Pages\EditPlatformAdmin::route('/{record}/edit'),
+            'index' => ListPlatformAdmins::route('/'),
+            'create' => CreatePlatformAdmin::route('/create'),
+            'edit' => EditPlatformAdmin::route('/{record}/edit'),
         ];
     }
 }
