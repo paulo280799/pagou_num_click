@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-06
+- **Fix link de convite 403**: o link era assinado em `https` (`forceScheme`) mas a validação usava o esquema visto pela requisição (`http` quando o proxy da hospedagem não está no `TrustProxies`), então a assinatura nunca batia. Com `APP_URL` em https a requisição web passa a ser tratada como https. Não era fuso horário (`expires` do log = +7 dias corretos).
 - **Migration `sessions`/`cache`/`cache_locks`**: faltavam as tabelas dos drivers `database` (erro `Table 'sessions' doesn't exist` no Laravel Cloud). `sessions.user_id` é UUID. **Deploy**: `php artisan migrate --force`; manter `SESSION_DRIVER=database` e `CACHE_STORE=database`.
 - **Filament 5.12 + Livewire 4.4**: página Gateways reescrita no modelo `Schema`; `config/livewire.php` com `component_layout` próprio; preset do Tailwind removido; assets do Filament regenerados. **Deploy**: junto com o Laravel 13 (deploy único).
 - **Laravel 13.45 + PHPUnit 12 + Carbon 3** (Filament 3.3 e Livewire 3.8 mantidos): `composer.json` com `php ^8.3`; middleware CSRF estende `PreventRequestForgery`; cronômetro do checkout converte `diffInSeconds` para inteiro; pagamentos novos nascem com UUID v7 (os antigos seguem v4). **Deploy**: só junto com o Filament 5 (deploy único); exige PHP ≥ 8.4 no servidor.

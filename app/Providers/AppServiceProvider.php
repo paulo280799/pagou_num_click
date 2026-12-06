@@ -27,6 +27,12 @@ class AppServiceProvider extends ServiceProvider
         // no TrustProxies e o Laravel enxergaria a requisição como http (conteúdo misto quebra o Alpine/Livewire)
         if (str_starts_with((string) config('app.url'), 'https://')) {
             URL::forceScheme('https');
+
+            // links assinados (convite) são gerados em https; se o proxy não é confiável o Laravel valida a
+            // assinatura contra http e responde 403 — alinhamos o esquema da requisição ao do APP_URL
+            if (! $this->app->runningInConsole()) {
+                $this->app['request']->server->set('HTTPS', 'on');
+            }
         }
     }
 }
