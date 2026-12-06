@@ -22,7 +22,7 @@ class DashboardStats extends BaseWidget
 
     protected function getStats(): array
     {
-        $period = DashboardPeriodEnum::fromFilters($this->filters);
+        $period = DashboardPeriodEnum::fromFilters($this->pageFilters);
 
         $totals = $period->applyTo(Payment::query())
             ->selectRaw('COUNT(*) as total, COALESCE(SUM(amount), 0) as created')

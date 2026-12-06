@@ -3,15 +3,18 @@
 namespace App\Filament\Platform\Resources;
 
 use App\Enums\StatusPaymentEnum;
-use App\Filament\Platform\Resources\PlatformAccountResource\Pages;
+use App\Filament\Platform\Resources\PlatformAccountResource\Pages\CreatePlatformAccount;
+use App\Filament\Platform\Resources\PlatformAccountResource\Pages\ListPlatformAccounts;
 use App\Models\Account;
 use App\Models\User;
 use App\Notifications\AccountInvitation;
-use Filament\Forms;
-use Filament\Forms\Form;
+use Filament\Actions\Action;
+use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
-use Filament\Tables;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
+use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -24,7 +27,7 @@ class PlatformAccountResource extends Resource
 
     protected static ?string $slug = 'accounts';
 
-    protected static ?string $navigationIcon = 'heroicon-o-building-office-2';
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-building-office-2';
 
     protected static ?string $modelLabel = 'conta';
 
@@ -46,15 +49,15 @@ class PlatformAccountResource extends Resource
         ]);
     }
 
-    public static function form(Form $form): Form
+    public static function form(Schema $schema): Schema
     {
-        return $form->schema([
-            Forms\Components\Section::make('Nova conta')
+        return $schema->components([
+            Section::make('Nova conta')
                 ->description('Criamos a conta e enviamos um convite por e-mail para o responsável definir a senha.')
                 ->schema([
-                    Forms\Components\TextInput::make('name')->label('Nome da empresa')->required()->maxLength(255),
-                    Forms\Components\TextInput::make('owner_name')->label('Nome do responsável')->required()->maxLength(255),
-                    Forms\Components\TextInput::make('owner_email')->label('E-mail do responsável')->email()->required()
+                    TextInput::make('name')->label('Nome da empresa')->required()->maxLength(255),
+                    TextInput::make('owner_name')->label('Nome do responsável')->required()->maxLength(255),
+                    TextInput::make('owner_email')->label('E-mail do responsável')->email()->required()
                         ->unique('users', 'email')->maxLength(255),
                 ])->columns(1),
         ]);
@@ -65,33 +68,33 @@ class PlatformAccountResource extends Resource
         return $table
             ->defaultSort('created_at', 'desc')
             ->columns([
-                Tables\Columns\TextColumn::make('name')->label('Conta')->searchable()->weight('bold'),
-                Tables\Columns\TextColumn::make('owner_email')->label('Responsável'),
-                Tables\Columns\TextColumn::make('status')->label('Situação')->badge()
+                TextColumn::make('name')->label('Conta')->searchable()->weight('bold'),
+                TextColumn::make('owner_email')->label('Responsável'),
+                TextColumn::make('status')->label('Situação')->badge()
                     ->state(fn (Account $a) => $a->suspended_at ? 'Suspensa' : ($a->owner_pending > 0 ? 'Convite pendente' : 'Ativa'))
                     ->color(fn (string $state) => match ($state) {
                         'Suspensa' => 'danger',
                         'Convite pendente' => 'warning',
                         default => 'success',
                     }),
-                Tables\Columns\TextColumn::make('last_api_use')->label('Último uso da API')->dateTime('d/m/Y H:i')->placeholder('nunca')->since()->toggleable(),
-                Tables\Columns\TextColumn::make('payments_total')->label('Cobranças')->numeric(),
-                Tables\Columns\TextColumn::make('paid_volume')->label('Volume pago')->money('BRL'),
-                Tables\Columns\TextColumn::make('created_at')->label('Criada em')->dateTime('d/m/Y')->toggleable(),
+                TextColumn::make('last_api_use')->label('Último uso da API')->dateTime('d/m/Y H:i')->placeholder('nunca')->since()->toggleable(),
+                TextColumn::make('payments_total')->label('Cobranças')->numeric(),
+                TextColumn::make('paid_volume')->label('Volume pago')->money('BRL'),
+                TextColumn::make('created_at')->label('Criada em')->dateTime('d/m/Y')->toggleable(),
             ])
-            ->actions([
-                Tables\Actions\Action::make('resendInvite')
+            ->recordActions([
+                Action::make('resendInvite')
                     ->label('Reenviar convite')->icon('heroicon-o-envelope')
                     ->visible(fn (Account $a) => $a->owner_pending > 0)
                     ->action(fn (Account $a) => static::sendInvite($a)),
-                Tables\Actions\Action::make('suspend')
+                Action::make('suspend')
                     ->label('Suspender')->icon('heroicon-o-pause-circle')->color('danger')
                     ->visible(fn (Account $a) => $a->suspended_at === null && $a->id !== auth()->user()?->account_id)
                     ->requiresConfirmation()
                     ->modalHeading('Suspender conta?')
                     ->modalDescription('A API da conta passa a recusar novas cobranças (403). Checkouts já criados continuam pagáveis até expirar.')
                     ->action(fn (Account $a) => $a->forceFill(['suspended_at' => now()])->save()),
-                Tables\Actions\Action::make('reactivate')
+                Action::make('reactivate')
                     ->label('Reativar')->icon('heroicon-o-play-circle')->color('success')
                     ->visible(fn (Account $a) => $a->suspended_at !== null)
                     ->requiresConfirmation()
@@ -125,8 +128,8 @@ class PlatformAccountResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => Pages\ListPlatformAccounts::route('/'),
-            'create' => Pages\CreatePlatformAccount::route('/create'),
+            'index' => ListPlatformAccounts::route('/'),
+            'create' => CreatePlatformAccount::route('/create'),
         ];
     }
 }

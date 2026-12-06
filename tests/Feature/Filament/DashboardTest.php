@@ -13,6 +13,7 @@ use App\Models\Payment;
 use App\Models\User;
 use Carbon\Carbon;
 use Filament\Facades\Filament;
+use Filament\Support\RawJs;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -40,7 +41,7 @@ class DashboardTest extends TestCase
 
     private function stats(string $widget, ?string $period = null): array
     {
-        $component = Livewire::test($widget, ['filters' => $period ? ['period' => $period] : null]);
+        $component = Livewire::test($widget, ['pageFilters' => $period ? ['period' => $period] : null]);
         $method = new \ReflectionMethod($component->instance(), 'getStats');
 
         return collect($method->invoke($component->instance()))
@@ -153,7 +154,7 @@ class DashboardTest extends TestCase
         Payment::factory()->paid()->create(['account_id' => $this->account->id, 'amount' => 10, 'created_at' => Carbon::today()->setTime(3, 45)]);
         Payment::factory()->create(['account_id' => $this->account->id, 'amount' => 99, 'created_at' => Carbon::today()->setTime(3, 50)]);
 
-        $chart = Livewire::test(DashboardChart::class, ['filters' => ['period' => 'today']]);
+        $chart = Livewire::test(DashboardChart::class, ['pageFilters' => ['period' => 'today']]);
         $data = (new \ReflectionMethod($chart->instance(), 'getData'))->invoke($chart->instance());
 
         $this->assertCount(11, $data['labels']);
@@ -168,7 +169,7 @@ class DashboardTest extends TestCase
         Payment::factory()->paid()->create(['account_id' => $this->account->id]);
         Payment::factory()->create(['account_id' => $this->account->id]);
 
-        $chart = Livewire::test(DashboardChart::class, ['filters' => ['period' => 'week']])->set('filter', 'count');
+        $chart = Livewire::test(DashboardChart::class, ['pageFilters' => ['period' => 'week']])->set('filter', 'count');
         $data = (new \ReflectionMethod($chart->instance(), 'getData'))->invoke($chart->instance());
 
         $this->assertCount(7, $data['labels']);
@@ -178,11 +179,11 @@ class DashboardTest extends TestCase
 
     public function test_chart_options_are_serialized_with_a_real_tick_callback(): void
     {
-        $chart = Livewire::test(DashboardChart::class, ['filters' => ['period' => 'year']]);
+        $chart = Livewire::test(DashboardChart::class, ['pageFilters' => ['period' => 'year']]);
         $options = (new \ReflectionMethod($chart->instance(), 'getOptions'))->invoke($chart->instance());
 
         // RawJs aninhado em array vira `{}` e o Chart.js quebra; tem que ser o objeto inteiro
-        $this->assertInstanceOf(\Filament\Support\RawJs::class, $options);
+        $this->assertInstanceOf(RawJs::class, $options);
         $this->assertStringContainsString('callback: (value) =>', $options->toHtml());
 
         $count = $chart->set('filter', 'count');

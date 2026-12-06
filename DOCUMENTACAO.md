@@ -2,7 +2,7 @@
 
 Gateway/intermediador de pagamentos **PIX e cartão de crédito** multi-conta (multi-tenant). Um sistema externo (o "cliente" da conta) chama uma API REST para criar uma cobrança; o serviço cria o pedido no provedor de pagamentos, devolve um **link de checkout** com QR Code, acompanha o status por polling e **notifica por webhook** o sistema do cliente quando o pagamento muda de estado. Há também um painel administrativo (Filament) para o dono da conta acompanhar transações.
 
-- **Stack:** PHP ^8.1, Laravel 10, Filament 3.3 (painel), Livewire 3 (checkout), Telescope, Guzzle/HTTP client, Vite + Tailwind 3.
+- **Stack:** PHP ^8.3 (Sail em 8.5), Laravel 13, Filament 5 (painel), Livewire 4 (checkout), Telescope, Guzzle/HTTP client, Vite + Tailwind 3.
 - **Banco:** MySQL (via Sail) — todos os ids são UUID.
 - **Provedores de pagamento:** **Pagar.me** (primário; API REST v5 de orders/charges com Basic Auth, URL e credenciais no `.env`) e **Mercado Pago** (redundância, Orders API `/v1/orders`; só entra quando o Pagar.me falha e há `MP_ACCESS_TOKEN`). Ver §4 (failover), §5.1 (polling por gateway) e §7.
 - **Idioma/fuso:** interface em português; `timezone = America/Sao_Paulo`, `locale = en`.
@@ -62,7 +62,7 @@ Pagador abre /checkout/{id}  (Livewire: abas Pix | Cartão)                  │
 | [config/gateways.php](config/gateways.php) | Mercado Pago (`MP_*`), circuit breaker, timeout de criação e janela de graça |
 | [database/migrations/2025_*](database/migrations) | Tabelas do domínio |
 | `public/` e `public_html/` | Docroots (ver item 15 do §8) |
-| `docker/`, `docker-compose.yml` | Laravel Sail (PHP 8.0–8.4, MySQL/MariaDB/PGSQL) |
+| `docker/`, `docker-compose.yml` | Laravel Sail (PHP 8.5 em uso, runtimes 8.0–8.5 disponíveis, MySQL/MariaDB/PGSQL) |
 
 ---
 
@@ -187,7 +187,7 @@ Considera sucesso qualquer 2xx. Detalhes em §5.3.
 
 ## 5. Processos em segundo plano
 
-O scheduler ([Kernel.php](app/Console/Kernel.php)) roda a cada 10 s (exige `php artisan schedule:work`, ou cron por minuto — Laravel 10 executa as tarefas sub-minuto dentro do minuto).
+O scheduler ([Kernel.php](app/Console/Kernel.php)) roda a cada 10 s (exige `php artisan schedule:work`, ou cron por minuto — Laravel executa as tarefas sub-minuto dentro do minuto).
 
 Os dois comandos usam `withoutOverlapping(1)` (lock expira em 1 min).
 

@@ -8,11 +8,11 @@ use App\Filament\Widgets\DashboardStats;
 use App\Filament\Widgets\DashboardStatusStats;
 use App\Support\PaymentsReport;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\Split;
-use Filament\Forms\Components\View;
-use Filament\Forms\Form;
 use Filament\Pages\Dashboard as BaseDashboard;
 use Filament\Pages\Dashboard\Concerns\HasFiltersForm;
+use Filament\Schemas\Components\Flex;
+use Filament\Schemas\Components\View;
+use Filament\Schemas\Schema;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class Dashboard extends BaseDashboard
@@ -21,7 +21,7 @@ class Dashboard extends BaseDashboard
         mountHasFilters as private mountStoredFilters;
     }
 
-    protected static ?string $navigationIcon = 'heroicon-o-chart-bar';
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-chart-bar';
 
     protected static ?string $navigationLabel = 'Dashboard';
 
@@ -40,10 +40,10 @@ class Dashboard extends BaseDashboard
         }
     }
 
-    public function filtersForm(Form $form): Form
+    public function filtersForm(Schema $schema): Schema
     {
-        return $form->schema([
-            Split::make([
+        return $schema->components([
+            Flex::make([
                 Select::make('period')
                     ->label('Período')
                     ->options(DashboardPeriodEnum::options())
@@ -80,7 +80,7 @@ class Dashboard extends BaseDashboard
         ];
     }
 
-    public function getColumns(): int|string|array
+    public function getColumns(): int|array
     {
         return 1;
     }

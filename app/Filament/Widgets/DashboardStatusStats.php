@@ -22,7 +22,7 @@ class DashboardStatusStats extends BaseWidget
 
     protected function getStats(): array
     {
-        $period = DashboardPeriodEnum::fromFilters($this->filters);
+        $period = DashboardPeriodEnum::fromFilters($this->pageFilters);
 
         $byStatus = $period->applyTo(Payment::query())
             ->selectRaw('status, COUNT(*) as total, COALESCE(SUM(amount), 0) as amount')

@@ -2,23 +2,19 @@
 
 namespace App\Filament\Pages\Auth;
 
-
-use Filament\Forms\Components\TextInput;
-use Filament\Pages\Auth\Register as BaseRegister;
-use Filament\Forms\Form;
-use Filament\Forms\Components\Wizard;
-use Filament\Forms\Components\Wizard\Step;
 use App\Models\Account;
 use App\Models\User;
-use Illuminate\Support\Facades\Hash;
+use Filament\Forms\Components\TextInput;
+use Filament\Schemas\Components\Wizard;
+use Filament\Schemas\Components\Wizard\Step;
+use Filament\Schemas\Schema;
 
-class Register extends BaseRegister
+class Register extends \Filament\Auth\Pages\Register
 {
-
-    public function form(Form $form): Form
+    public function form(Schema $schema): Schema
     {
-        return $form
-            ->schema([
+        return $schema
+            ->components([
                 Wizard::make([
                     Step::make('Seus dados')->schema([
                         $this->getNameFormComponent(),

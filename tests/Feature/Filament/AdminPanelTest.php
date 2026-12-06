@@ -2,11 +2,14 @@
 
 namespace Tests\Feature\Filament;
 
+use App\Filament\Resources\ConfigResource\Pages\EditConfig;
 use App\Filament\Resources\PaymentResource\Pages\ListPayments;
 use App\Models\Account;
 use App\Models\Config;
 use App\Models\Payment;
 use App\Models\User;
+use Filament\Actions\Testing\TestAction;
+use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -53,7 +56,7 @@ class AdminPanelTest extends TestCase
         $payment = Payment::factory()->create(['account_id' => $account->id, 'amount' => 100]);
         $this->actingAs($user);
 
-        \Filament\Facades\Filament::setCurrentPanel(\Filament\Facades\Filament::getPanel('admin'));
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
 
         Livewire::test(ListPayments::class)
             ->callTableAction('view', $payment)
@@ -120,9 +123,9 @@ class AdminPanelTest extends TestCase
         $user = User::factory()->create(['account_id' => $account->id]);
         $config = Config::factory()->create(['account_id' => $account->id] + $configAttrs);
         $this->actingAs($user);
-        \Filament\Facades\Filament::setCurrentPanel(\Filament\Facades\Filament::getPanel('admin'));
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
 
-        return [$config, \Livewire\Livewire::test(\App\Filament\Resources\ConfigResource\Pages\EditConfig::class, ['record' => $config->id])];
+        return [$config, Livewire::test(EditConfig::class, ['record' => $config->id])];
     }
 
     public function test_config_regenerate_token_replaces_api_token(): void
@@ -134,7 +137,7 @@ class AdminPanelTest extends TestCase
         // ao abrir, o campo mostra o prefixo mascarado (nunca vazio, nunca o token inteiro)
         $form->assertFormSet(['api_token' => $maskedAtOpen]);
 
-        $form->callFormComponentAction('integration', 'regenerateToken');
+        $form->callAction(TestAction::make('regenerateToken')->schemaComponent('data.integration'));
 
         // logo depois de gerar, o token inteiro fica no campo (com botão de copiar)
         $shown = $form->get('data.api_token');
@@ -197,21 +200,21 @@ class AdminPanelTest extends TestCase
         Config::factory()->create(['account_id' => $account->id] + $configAttrs);
         $payment = Payment::factory()->{$state}()->create(['account_id' => $account->id] + $paymentAttrs);
         $this->actingAs($user);
-        \Filament\Facades\Filament::setCurrentPanel(\Filament\Facades\Filament::getPanel('admin'));
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
 
-        return \Livewire\Livewire::test(\App\Filament\Resources\PaymentResource\Pages\ListPayments::class)
-            ->mountTableAction('view', $payment);
+        return Livewire::test(ListPayments::class)
+            ->mountAction(TestAction::make('view')->table($payment));
     }
 
     public function test_payment_details_show_pix_method_and_fee(): void
     {
         $this->viewPayment('paid', ['amount' => 100, 'payment_methods' => ['pix'], 'fee_percent' => 0.75, 'fee_amount' => 0.75])
-            ->assertSee('Meio de pagamento')
-            ->assertSee('Pix')
-            ->assertSee('0,75%')
-            ->assertSee('R$ 0,75')
-            ->assertSee('R$ 99,25')
-            ->assertDontSee('Parcelamento');
+            ->assertMountedActionModalSee('Meio de pagamento')
+            ->assertMountedActionModalSee('Pix')
+            ->assertMountedActionModalSee('0,75%')
+            ->assertMountedActionModalSee('R$ 0,75')
+            ->assertMountedActionModalSee('R$ 99,25')
+            ->assertMountedActionModalDontSee('Parcelamento');
     }
 
     public function test_payment_details_show_card_installments_brand_and_fee(): void
@@ -220,31 +223,31 @@ class AdminPanelTest extends TestCase
             'amount' => 300, 'installments' => 3, 'card_brand' => 'Visa', 'card_last_four' => '1111',
             'fee_percent' => 4.5, 'fee_amount' => 13.5,
         ])
-            ->assertSee('Cartão de crédito')
-            ->assertSee('Visa final 1111')
-            ->assertSee('3x de R$ 100,00 sem juros')
-            ->assertSee('4,50%')
-            ->assertSee('R$ 13,50')
-            ->assertSee('R$ 286,50');
+            ->assertMountedActionModalSee('Cartão de crédito')
+            ->assertMountedActionModalSee('Visa final 1111')
+            ->assertMountedActionModalSee('3x de R$ 100,00 sem juros')
+            ->assertMountedActionModalSee('4,50%')
+            ->assertMountedActionModalSee('R$ 13,50')
+            ->assertMountedActionModalSee('R$ 286,50');
     }
 
     public function test_payment_details_show_single_payment_for_card_in_one_installment(): void
     {
         $this->viewPayment('cardPaid', ['amount' => 100, 'installments' => 1, 'fee_percent' => 3.5, 'fee_amount' => 3.5])
-            ->assertSee('À vista');
+            ->assertMountedActionModalSee('À vista');
     }
 
     public function test_payment_details_card_without_configured_fee(): void
     {
         $this->viewPayment('cardPaid', ['amount' => 100, 'installments' => 1])
-            ->assertSee('Não configurada')
-            ->assertSee('R$ 100,00');
+            ->assertMountedActionModalSee('Não configurada')
+            ->assertMountedActionModalSee('R$ 100,00');
     }
 
     public function test_pending_payment_with_both_methods_shows_estimated_pix_fee(): void
     {
         $this->viewPayment('pending', ['amount' => 100, 'payment_methods' => ['pix', 'credit_card']], ['pix_fee_percent' => 2])
-            ->assertSee('Pix ou cartão (a definir)')
-            ->assertSee('2,00% (estimada)');
+            ->assertMountedActionModalSee('Pix ou cartão (a definir)')
+            ->assertMountedActionModalSee('2,00% (estimada)');
     }
 }

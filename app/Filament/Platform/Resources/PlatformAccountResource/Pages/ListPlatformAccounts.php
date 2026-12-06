@@ -3,7 +3,7 @@
 namespace App\Filament\Platform\Resources\PlatformAccountResource\Pages;
 
 use App\Filament\Platform\Resources\PlatformAccountResource;
-use Filament\Actions;
+use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
 
 class ListPlatformAccounts extends ListRecords
@@ -14,6 +14,6 @@ class ListPlatformAccounts extends ListRecords
 
     protected function getHeaderActions(): array
     {
-        return [Actions\CreateAction::make()->label('Nova conta')];
+        return [CreateAction::make()->label('Nova conta')];
     }
 }

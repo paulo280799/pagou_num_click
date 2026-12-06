@@ -5,11 +5,12 @@ namespace App\Filament\Resources\AccountResource\Pages;
 use App\Filament\Resources\AccountResource;
 use App\Filament\Resources\AccountResource\Widgets\AccountActivityStats;
 use App\Models\Account;
-use Filament\Actions;
-use Filament\Forms;
+use Filament\Actions\Action;
+use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
 use Illuminate\Validation\Rules\Password;
+use RuntimeException;
 
 class EditAccount extends EditRecord
 {
@@ -17,19 +18,19 @@ class EditAccount extends EditRecord
 
     protected static ?string $title = 'Minha conta';
 
-    public function mount(int | string $record): void
+    public function mount(int|string $record): void
     {
-        if (!auth()->user() || !auth()->user()->account->id) {
-            throw new \RuntimeException('User not authenticated or missing account association');
+        if (! auth()->user() || ! auth()->user()->account->id) {
+            throw new RuntimeException('User not authenticated or missing account association');
         }
 
         $account = Account::where('id', auth()->user()->account->id)->first();
-        if (!$account) {
-            throw new \RuntimeException('Enterprise record not found');
+        if (! $account) {
+            throw new RuntimeException('Enterprise record not found');
         }
 
         if (auth()->user()->account->id != $account->id) {
-            throw new \RuntimeException('Unauthorized access to enterprise record');
+            throw new RuntimeException('Unauthorized access to enterprise record');
         }
 
         parent::mount($record);
@@ -38,19 +39,19 @@ class EditAccount extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
-            Actions\Action::make('changePassword')
+            Action::make('changePassword')
                 ->label('Alterar minha senha')
                 ->icon('heroicon-o-key')
                 ->color('gray')
                 ->modalHeading('Alterar minha senha')
                 ->modalSubmitActionLabel('Alterar senha')
-                ->form([
-                    Forms\Components\TextInput::make('current_password')
+                ->schema([
+                    TextInput::make('current_password')
                         ->label('Senha atual')
                         ->password()
                         ->required()
                         ->currentPassword(),
-                    Forms\Components\TextInput::make('password')
+                    TextInput::make('password')
                         ->label('Nova senha')
                         ->password()
                         ->revealable()
@@ -58,7 +59,7 @@ class EditAccount extends EditRecord
                         ->rule(Password::min(8))
                         ->different('current_password')
                         ->confirmed(),
-                    Forms\Components\TextInput::make('password_confirmation')
+                    TextInput::make('password_confirmation')
                         ->label('Confirmar nova senha')
                         ->password()
                         ->revealable()
@@ -77,12 +78,12 @@ class EditAccount extends EditRecord
         return [AccountActivityStats::class];
     }
 
-    protected function getSaveFormAction(): Actions\Action
+    protected function getSaveFormAction(): Action
     {
         return parent::getSaveFormAction()->label('Salvar alterações');
     }
 
-    protected function getCancelFormAction(): Actions\Action
+    protected function getCancelFormAction(): Action
     {
         return parent::getCancelFormAction()->label('Cancelar');
     }

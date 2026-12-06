@@ -2,23 +2,26 @@
 
 namespace App\Filament\Resources;
 
-use App\Filament\Resources\PaymentResource\Pages;
-use App\Filament\Resources\PaymentResource\RelationManagers;
-use App\Models\Payment;
-use Filament\Forms;
-use Filament\Forms\Form;
-use Filament\Resources\Resource;
-use Filament\Tables;
-use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\SoftDeletingScope;
 use App\Enums\GatewayEnum;
 use App\Enums\PaymentMethodEnum;
 use App\Enums\StatusPaymentEnum;
-
-use Filament\Infolists\Infolist;
+use App\Filament\Resources\PaymentResource\Pages\ListPayments;
+use App\Models\Payment;
+use Carbon\Carbon;
+use Filament\Actions\Action;
+use Filament\Actions\ViewAction;
+use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\TextInput;
 use Filament\Infolists\Components\TextEntry;
-use Filament\Infolists\Components\Section;
+use Filament\Resources\Resource;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
+use Filament\Support\Enums\TextSize;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\Filter;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Js;
 use Illuminate\Support\Str;
 
@@ -26,7 +29,7 @@ class PaymentResource extends Resource
 {
     protected static ?string $model = Payment::class;
 
-    protected static ?string $navigationIcon = 'heroicon-o-banknotes';
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-banknotes';
 
     protected static ?int $navigationSort = 1;
 
@@ -46,29 +49,29 @@ class PaymentResource extends Resource
         return $table
             ->poll('5s')
             ->columns([
-                Tables\Columns\TextColumn::make('refExternal')
+                TextColumn::make('refExternal')
                     ->label('Referência')
                     ->weight('bold')
                     ->searchable()
                     ->description(fn (Payment $record): string => Str::limit($record->id, 8, '…'))
                     ->copyable()
                     ->copyMessage('Referência copiada'),
-                Tables\Columns\TextColumn::make('payment_method_short')
+                TextColumn::make('payment_method_short')
                     ->label('Meio')
                     ->state(fn (Payment $record): string => static::paymentMethodShort($record))
                     ->icon(fn (Payment $record): string => static::paymentMethodIcon($record)),
-                Tables\Columns\TextColumn::make('gateway')
+                TextColumn::make('gateway')
                     ->label('Gateway')
                     ->badge()
                     ->placeholder('—'),
-                Tables\Columns\TextColumn::make('amount')
+                TextColumn::make('amount')
                     ->label('Valor')
                     ->money('BRL', locale: 'pt_BR')
                     ->sortable(),
-                Tables\Columns\TextColumn::make('status')
+                TextColumn::make('status')
                     ->label('Status')
                     ->badge(),
-                Tables\Columns\TextColumn::make('created_at')
+                TextColumn::make('created_at')
                     ->label('Criado em')
                     ->dateTime('d/m/Y H:i')
                     ->sortable(),
@@ -77,23 +80,23 @@ class PaymentResource extends Resource
             ->emptyStateHeading('Nenhum pagamento encontrado')
             ->searchPlaceholder('Buscar por referência ou ID')
             ->filters([
-                Tables\Filters\SelectFilter::make('payment_method')
+                SelectFilter::make('payment_method')
                     ->label('Meio de pagamento')
                     ->options([
                         PaymentMethodEnum::PIX->value => 'Pix',
                         PaymentMethodEnum::CREDIT_CARD->value => 'Cartão de crédito',
                     ]),
-                Tables\Filters\SelectFilter::make('gateway')
+                SelectFilter::make('gateway')
                     ->label('Gateway')
                     ->options(collect(GatewayEnum::cases())->mapWithKeys(fn (GatewayEnum $g) => [$g->value => $g->getLabel()])->all())
                     ->query(fn (Builder $query, array $data): Builder => filled($data['value'] ?? null)
                         ? $query->settledOn(GatewayEnum::from($data['value']))
                         : $query),
-                Tables\Filters\Filter::make('created_at')
+                Filter::make('created_at')
                     ->label('Período')
                     ->form([
-                        Forms\Components\DatePicker::make('created_from')->label('Criado a partir de'),
-                        Forms\Components\DatePicker::make('created_until')->label('Criado até'),
+                        DatePicker::make('created_from')->label('Criado a partir de'),
+                        DatePicker::make('created_until')->label('Criado até'),
                     ])
                     ->columns(2)
                     ->query(fn (Builder $query, array $data): Builder => $query
@@ -102,19 +105,19 @@ class PaymentResource extends Resource
                     ->indicateUsing(function (array $data): array {
                         $indicators = [];
                         if ($data['created_from'] ?? null) {
-                            $indicators[] = 'A partir de '.\Carbon\Carbon::parse($data['created_from'])->format('d/m/Y');
+                            $indicators[] = 'A partir de '.Carbon::parse($data['created_from'])->format('d/m/Y');
                         }
                         if ($data['created_until'] ?? null) {
-                            $indicators[] = 'Até '.\Carbon\Carbon::parse($data['created_until'])->format('d/m/Y');
+                            $indicators[] = 'Até '.Carbon::parse($data['created_until'])->format('d/m/Y');
                         }
 
                         return $indicators;
                     }),
-                Tables\Filters\Filter::make('amount')
+                Filter::make('amount')
                     ->label('Valor')
                     ->form([
-                        Forms\Components\TextInput::make('amount_from')->label('Valor mínimo')->numeric()->minValue(0)->prefix('R$'),
-                        Forms\Components\TextInput::make('amount_until')->label('Valor máximo')->numeric()->minValue(0)->prefix('R$'),
+                        TextInput::make('amount_from')->label('Valor mínimo')->numeric()->minValue(0)->prefix('R$'),
+                        TextInput::make('amount_until')->label('Valor máximo')->numeric()->minValue(0)->prefix('R$'),
                     ])
                     ->columns(2)
                     ->query(fn (Builder $query, array $data): Builder => $query
@@ -133,39 +136,39 @@ class PaymentResource extends Resource
                     }),
             ])
             ->filtersFormColumns(2)
-            ->actions([
-                Tables\Actions\Action::make('copyLink')
+            ->recordActions([
+                Action::make('copyLink')
                     ->label('Copiar link')
                     ->icon('heroicon-o-link')
                     ->color('gray')
                     ->visible(fn (Payment $record): bool => $record->status === StatusPaymentEnum::PENDING)
                     ->alpineClickHandler(fn (Payment $record): string => 'window.navigator.clipboard.writeText('.Js::from(config('app.url')."/checkout/{$record->id}").'); $tooltip(\'Link copiado\', { timeout: 1500 })'),
-                Tables\Actions\ViewAction::make()
+                ViewAction::make()
                     ->label('Ver')
                     ->modalHeading(fn (Payment $record): string => 'Pagamento '.$record->refExternal)
-                    ->modalCancelAction(fn (\Filament\Actions\StaticAction $action) => $action->label('Fechar'))
+                    ->modalCancelAction(fn (Action $action) => $action->label('Fechar'))
                     ->modalWidth('3xl'),
             ])
-            ->bulkActions([
+            ->toolbarActions([
 
             ]);
     }
 
-    public static function infolist(Infolist $infolist): Infolist
+    public static function infolist(Schema $schema): Schema
     {
-        return $infolist
-            ->schema([
+        return $schema
+            ->components([
                 Section::make()
                     ->columns(2)
                     ->schema([
                         TextEntry::make('status')
                             ->label('Status')
                             ->badge()
-                            ->size(TextEntry\TextEntrySize::Large),
+                            ->size(TextSize::Large),
                         TextEntry::make('amount')
                             ->label('Valor')
                             ->money('BRL', locale: 'pt_BR')
-                            ->size(TextEntry\TextEntrySize::Large)
+                            ->size(TextSize::Large)
                             ->weight('bold'),
                         TextEntry::make('refExternal')
                             ->label('Referência externa')
@@ -234,7 +237,7 @@ class PaymentResource extends Resource
                             ->label('Total líquido')
                             ->state(fn (Payment $record): string => 'R$ '.number_format($record->amount - ($record->feeSummary()['amount'] ?? 0), 2, ',', '.'))
                             ->weight('bold')
-                            ->size(TextEntry\TextEntrySize::Large),
+                            ->size(TextSize::Large),
                     ]),
                 Section::make('Cliente')
                     ->icon('heroicon-o-user')
@@ -322,7 +325,7 @@ class PaymentResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => Pages\ListPayments::route('/'),
+            'index' => ListPayments::route('/'),
         ];
     }
 }

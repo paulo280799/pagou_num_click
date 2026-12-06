@@ -2,23 +2,25 @@
 
 namespace App\Filament\Resources;
 
-use App\Filament\Resources\AccountResource\Pages;
-use App\Filament\Resources\AccountResource\RelationManagers;
+use App\Filament\Resources\AccountResource\Pages\CreateAccount;
+use App\Filament\Resources\AccountResource\Pages\EditAccount;
+use App\Filament\Resources\AccountResource\RelationManagers\UsersRelationManager;
 use App\Models\Account;
-use Filament\Forms;
-use Filament\Forms\Form;
+use Closure;
+use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
 use Filament\Support\RawJs;
 use Illuminate\Database\Eloquent\Builder;
-
-use RuntimeException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use RuntimeException;
 
 class AccountResource extends Resource
 {
     protected static ?string $model = Account::class;
 
-    protected static ?string $navigationIcon = 'heroicon-o-wallet';
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-wallet';
 
     protected static ?int $navigationSort = 2;
 
@@ -42,7 +44,7 @@ class AccountResource extends Resource
             return $cachedConfig;
         }
 
-        if (!auth()->user() || !auth()->user()->account->id) {
+        if (! auth()->user() || ! auth()->user()->account->id) {
             throw new RuntimeException('User not authenticated or missing account association');
         }
 
@@ -53,6 +55,7 @@ class AccountResource extends Resource
         }
 
         $cachedConfig = $account;
+
         return $account;
     }
 
@@ -76,38 +79,38 @@ class AccountResource extends Resource
         };
     }
 
-    public static function form(Form $form): Form
+    public static function form(Schema $schema): Schema
     {
-        return $form
+        return $schema
             ->columns(1)
-            ->schema([
-                Forms\Components\Section::make('Dados da conta')
+            ->components([
+                Section::make('Dados da conta')
                     ->description('Informações cadastrais do titular da conta.')
                     ->icon('heroicon-o-building-office')
                     ->columns(2)
                     ->schema([
-                        Forms\Components\TextInput::make('name')
+                        TextInput::make('name')
                             ->label('Nome da conta')
                             ->required()
                             ->maxLength(255),
-                        Forms\Components\TextInput::make('legal_name')
+                        TextInput::make('legal_name')
                             ->label('Razão social / nome completo')
                             ->maxLength(255),
-                        Forms\Components\TextInput::make('document')
+                        TextInput::make('document')
                             ->label('CPF ou CNPJ')
                             ->helperText('Somente números.')
                             ->maxLength(18)
                             ->formatStateUsing(fn (?string $state) => $state)
                             ->dehydrateStateUsing(fn (?string $state) => static::digits($state))
                             ->rules([
-                                fn () => function (string $attribute, $value, \Closure $fail) {
+                                fn () => function (string $attribute, $value, Closure $fail) {
                                     $digits = static::digits($value);
                                     if ($digits !== null && ! in_array(strlen($digits), [11, 14], true)) {
                                         $fail('Informe um CPF (11 dígitos) ou CNPJ (14 dígitos).');
                                     }
                                 },
                             ]),
-                        Forms\Components\TextInput::make('phone')
+                        TextInput::make('phone')
                             ->label('Telefone')
                             ->helperText('DDD + número.')
                             ->tel()
@@ -119,14 +122,14 @@ class AccountResource extends Resource
                             ->maxLength(15)
                             ->dehydrateStateUsing(fn (?string $state) => static::digits($state))
                             ->rules([
-                                fn () => function (string $attribute, $value, \Closure $fail) {
+                                fn () => function (string $attribute, $value, Closure $fail) {
                                     $digits = static::digits($value);
                                     if ($digits !== null && ! in_array(strlen($digits), [10, 11], true)) {
                                         $fail('Informe DDD + número (10 ou 11 dígitos).');
                                     }
                                 },
                             ]),
-                        Forms\Components\TextInput::make('contact_email')
+                        TextInput::make('contact_email')
                             ->label('E-mail de contato')
                             ->email()
                             ->maxLength(255)
@@ -138,15 +141,15 @@ class AccountResource extends Resource
     public static function getRelations(): array
     {
         return [
-            RelationManagers\UsersRelationManager::class,
+            UsersRelationManager::class,
         ];
     }
 
     public static function getPages(): array
     {
         return [
-            'index' => Pages\CreateAccount::route('/create'),
-            'edit' => Pages\EditAccount::route('/{record}/edit'),
+            'index' => CreateAccount::route('/create'),
+            'edit' => EditAccount::route('/{record}/edit'),
         ];
     }
 }

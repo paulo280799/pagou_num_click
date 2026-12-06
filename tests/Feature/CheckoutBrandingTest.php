@@ -8,10 +8,12 @@ use App\Models\Config;
 use App\Models\Payment;
 use App\Models\User;
 use App\Support\CheckoutBranding;
+use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Testing\TestResponse;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -19,7 +21,7 @@ class CheckoutBrandingTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function checkout(array $branding): \Illuminate\Testing\TestResponse
+    private function checkout(array $branding): TestResponse
     {
         $account = Account::factory()->create();
         Config::factory()->create(['account_id' => $account->id] + $branding);
@@ -138,7 +140,7 @@ class CheckoutBrandingTest extends TestCase
         [$config, $form] = $this->editor();
         $old = $config->webhookSecret();
 
-        $form->assertDontSee($old)->callFormComponentAction('webhook_secret_preview', 'rotateWebhookSecret');
+        $form->assertDontSee($old)->callAction(TestAction::make('rotateWebhookSecret')->schemaComponent('data.integration.webhook_secret_preview'));
 
         $this->assertNotSame($old, $config->refresh()->webhook_secret);
         $this->assertStringStartsWith('whsec_', $config->webhook_secret);
