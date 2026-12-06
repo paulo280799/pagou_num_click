@@ -16,7 +16,7 @@ class PaymentTimer extends Component
     {
         $this->paymentId = $paymentId;
 
-        $this->timeLeft = now()->diffInSeconds($this->freshPayment()->expirationDate, false);
+        $this->timeLeft = (int) now()->diffInSeconds($this->freshPayment()->expirationDate, false);
     }
 
     private function freshPayment(): Payment
@@ -30,7 +30,7 @@ class PaymentTimer extends Component
      */
     public function checkExpiration()
     {
-        $this->timeLeft = max(0, now()->diffInSeconds($this->freshPayment()->expirationDate, false));
+        $this->timeLeft = max(0, (int) now()->diffInSeconds($this->freshPayment()->expirationDate, false));
     }
 
     /** MM:SS; com 1 h ou mais, H:MM:SS (o mesmo formato do countdown em JS). */

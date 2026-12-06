@@ -74,6 +74,18 @@ class CreatePaymentTest extends TestCase
         $this->assertStringContainsString("/checkout/{$payment->id}", $response->json('payment_link'));
     }
 
+    public function test_new_payments_get_a_uuid_v7_and_the_checkout_accepts_it(): void
+    {
+        $this->fakeAccountWithToken();
+        Http::fake(['*/v5/orders' => Http::response($this->fakeProviderOrderResponse(), 200)]);
+
+        $this->postJson('/api/create-payment', $this->validPayload(), ['Authorization' => 'Bearer valid-token'])->assertStatus(201);
+
+        $payment = Payment::withoutGlobalScopes()->firstOrFail();
+        $this->assertSame('7', $payment->id[14], 'o id do Payment deve ser UUID v7');
+        $this->get("/checkout/{$payment->id}")->assertOk();
+    }
+
     public function test_returns_provider_error_when_order_creation_fails(): void
     {
         $this->fakeAccountWithToken();
