@@ -13,6 +13,7 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\FakesGateways;
 use Tests\TestCase;
 
@@ -340,8 +341,8 @@ class CardGatewayTest extends TestCase
         $p = $this->payment();
         $this->openPagarmeBreaker();
 
-        $this->pay($p, $this->mpPayload(['device_id' => "x
-Injected: 1"]))->assertStatus(422)->assertJsonValidationErrors('device_id');
+        $this->pay($p, $this->mpPayload(['device_id' => 'x
+Injected: 1']))->assertStatus(422)->assertJsonValidationErrors('device_id');
     }
 
     public function test_mercado_pago_402_is_a_decline_that_releases_the_attempt(): void
@@ -474,7 +475,7 @@ Injected: 1"]))->assertStatus(422)->assertJsonValidationErrors('device_id');
         $this->assertCount(1, $this->pagarmeCalls());
     }
 
-    /** @dataProvider unansweredCharges */
+    #[DataProvider('unansweredCharges')]
     public function test_charge_that_may_still_be_in_flight_never_switches_gateway(\Closure $failure): void
     {
         $p = $this->payment();

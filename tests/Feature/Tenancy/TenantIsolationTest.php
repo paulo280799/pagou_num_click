@@ -46,6 +46,24 @@ class TenantIsolationTest extends TestCase
         $this->assertSame($this->a->id, Config::firstOrFail()->account_id);
     }
 
+    public function test_scope_keeps_isolating_inside_nested_where_and_or_where(): void
+    {
+        $pa = $this->payment($this->a);
+        $pb = $this->payment($this->b);
+        $this->actingAs(User::factory()->create(['account_id' => $this->a->id]));
+
+        // Laravel 13 mudou o tratamento de escopo global em consultas aninhadas: a conta B nunca pode aparecer.
+        $nested = Payment::where(fn ($q) => $q->where('id', $pa->id)->orWhere('id', $pb->id))->pluck('id')->all();
+        $or = Payment::where('id', $pa->id)->orWhere('id', $pb->id)->pluck('id')->all();
+        $whereIn = Payment::whereIn('account_id', [$this->a->id, $this->b->id])->pluck('id')->all();
+        $nestedOnly = Payment::where(fn ($q) => $q->where('id', $pb->id))->count();
+
+        $this->assertSame([$pa->id], $nested);
+        $this->assertSame([$pa->id], $or);
+        $this->assertSame([$pa->id], $whereIn);
+        $this->assertSame(0, $nestedOnly);
+    }
+
     public function test_scope_fails_closed_without_a_tenant(): void
     {
         $this->payment($this->a);

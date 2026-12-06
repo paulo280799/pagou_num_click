@@ -8,6 +8,7 @@ use App\Models\Account;
 use App\Models\Payment;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class PaymentTimerTest extends TestCase
@@ -83,7 +84,7 @@ class PaymentTimerTest extends TestCase
         $this->assertFalse(property_exists(PaymentTimer::class, 'expirationDate'));
     }
 
-    /** @dataProvider timeLeftFormats */
+    #[DataProvider('timeLeftFormats')]
     public function test_time_left_shows_hours_only_from_one_hour_up(int $seconds, string $expected): void
     {
         $this->assertSame($expected, PaymentTimer::formatTimeLeft($seconds));

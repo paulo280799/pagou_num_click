@@ -8,6 +8,7 @@ use App\Models\Account;
 use App\Models\Payment;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class PaymentPageTest extends TestCase
@@ -44,7 +45,7 @@ class PaymentPageTest extends TestCase
         $this->assertSame(StatusPaymentEnum::PAID, $component->get('payment')->status);
     }
 
-    /** @dataProvider terminalStatuses */
+    #[DataProvider('terminalStatuses')]
     public function test_polling_only_runs_while_pending(StatusPaymentEnum $status, bool $polls): void
     {
         $account = Account::factory()->create();

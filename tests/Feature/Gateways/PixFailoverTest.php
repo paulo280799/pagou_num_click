@@ -5,13 +5,14 @@ namespace Tests\Feature\Gateways;
 use App\Enums\GatewayEnum;
 use App\Enums\StatusPaymentEnum;
 use App\Models\Payment;
-use App\Services\Gateways\GatewayManager;
 use App\Services\Gateways\CircuitBreaker;
+use App\Services\Gateways\GatewayManager;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\FakesGateways;
 use Tests\TestCase;
 
@@ -57,7 +58,7 @@ class PixFailoverTest extends TestCase
         ];
     }
 
-    /** @dataProvider pagarmeInfraFailures */
+    #[DataProvider('pagarmeInfraFailures')]
     public function test_pagarme_infra_failure_creates_the_pix_on_mercado_pago(\Closure $pagarmeResponse): void
     {
         $this->enableMercadoPago();

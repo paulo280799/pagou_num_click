@@ -7,6 +7,7 @@ use App\Models\Account;
 use App\Models\Payment;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class ProcessPaymentTest extends TestCase
@@ -41,7 +42,7 @@ class ProcessPaymentTest extends TestCase
         $this->assertNotNull($payment->paymentDate);
     }
 
-    /** @dataProvider terminalStatuses */
+    #[DataProvider('terminalStatuses')]
     public function test_pending_payment_is_updated_for_terminal_statuses(string $providerStatus, StatusPaymentEnum $expected): void
     {
         $account = Account::factory()->create();

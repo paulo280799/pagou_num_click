@@ -2,12 +2,12 @@
 
 namespace Tests\Feature\Console;
 
-use App\Enums\StatusPaymentEnum;
 use App\Models\Account;
 use App\Models\Config;
 use App\Models\Payment;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class ProcessWebhookTest extends TestCase
@@ -186,7 +186,7 @@ class ProcessWebhookTest extends TestCase
         $this->assertTrue((bool) $good->refresh()->is_notified);
     }
 
-    /** @dataProvider internalUrls */
+    #[DataProvider('internalUrls')]
     public function test_internal_destinations_are_never_called(string $url): void
     {
         config(['tenancy.allow_private_webhook_urls' => false]);
