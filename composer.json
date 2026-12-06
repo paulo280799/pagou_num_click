@@ -10,7 +10,6 @@
         "filament/widgets": "^3.3",
         "guzzlehttp/guzzle": "^7.2",
         "laravel/framework": "^10.10",
-        "laravel/sanctum": "^3.3",
         "laravel/telescope": "^5.6",
         "laravel/tinker": "^2.8"
     },

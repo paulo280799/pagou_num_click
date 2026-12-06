@@ -2,7 +2,7 @@
 
 Gateway/intermediador de pagamentos **PIX e cartão de crédito** multi-conta (multi-tenant). Um sistema externo (o "cliente" da conta) chama uma API REST para criar uma cobrança; o serviço cria o pedido no provedor de pagamentos, devolve um **link de checkout** com QR Code, acompanha o status por polling e **notifica por webhook** o sistema do cliente quando o pagamento muda de estado. Há também um painel administrativo (Filament) para o dono da conta acompanhar transações.
 
-- **Stack:** PHP ^8.1, Laravel 10, Filament 3.3 (painel), Livewire 3 (checkout), Sanctum, Telescope, Guzzle/HTTP client, Vite + Tailwind 3.
+- **Stack:** PHP ^8.1, Laravel 10, Filament 3.3 (painel), Livewire 3 (checkout), Telescope, Guzzle/HTTP client, Vite + Tailwind 3.
 - **Banco:** MySQL (via Sail) — todos os ids são UUID.
 - **Provedores de pagamento:** **Pagar.me** (primário; API REST v5 de orders/charges com Basic Auth, URL e credenciais no `.env`) e **Mercado Pago** (redundância, Orders API `/v1/orders`; só entra quando o Pagar.me falha e há `MP_ACCESS_TOKEN`). Ver §4 (failover), §5.1 (polling por gateway) e §7.
 - **Idioma/fuso:** interface em português; `timezone = America/Sao_Paulo`, `locale = en`.
