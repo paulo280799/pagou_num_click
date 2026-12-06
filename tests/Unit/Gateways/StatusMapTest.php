@@ -7,11 +7,12 @@ use App\Services\Gateways\MercadoPagoStatusMap;
 use App\Services\Gateways\PagarmeStatusMap;
 use App\Support\ChargeOutcome;
 use App\Support\ChargeResult;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class StatusMapTest extends TestCase
 {
-    /** @dataProvider pagarmePix */
+    #[DataProvider('pagarmePix')]
     public function test_pagarme_pix_status(?string $raw, ?StatusPaymentEnum $status, bool $known, bool $unsupported = false): void
     {
         $n = PagarmeStatusMap::pix($raw === null ? [] : ['status' => $raw, 'charges' => [['last_transaction' => ['status' => 'waiting_payment']]]]);
@@ -43,7 +44,7 @@ class StatusMapTest extends TestCase
         $this->assertSame('waiting_payment', $n->rawDetail);
     }
 
-    /** @dataProvider mercadoPagoPix */
+    #[DataProvider('mercadoPagoPix')]
     public function test_mercado_pago_pix_status(string $raw, ?string $detail, ?StatusPaymentEnum $status, bool $known, bool $unsupported = false): void
     {
         $n = MercadoPagoStatusMap::pix(['status' => $raw, 'status_detail' => $detail]);
@@ -75,7 +76,7 @@ class StatusMapTest extends TestCase
         ];
     }
 
-    /** @dataProvider pagarmeCard */
+    #[DataProvider('pagarmeCard')]
     public function test_pagarme_card_outcome(?string $tx, ?string $charge, ChargeOutcome $expected): void
     {
         $order = ['id' => 'or_1', 'charges' => [array_filter(['status' => $charge, 'last_transaction' => $tx ? ['status' => $tx] : null])]];
@@ -107,7 +108,7 @@ class StatusMapTest extends TestCase
         $this->assertSame(ChargeOutcome::UNKNOWN, PagarmeStatusMap::cardOutcome(['id' => 'or_1']));
     }
 
-    /** @dataProvider mercadoPagoCard */
+    #[DataProvider('mercadoPagoCard')]
     public function test_mercado_pago_card_outcome(string $status, ?string $detail, ChargeOutcome $expected): void
     {
         $payment = ['id' => 55, 'status' => $status, 'status_detail' => $detail];
@@ -135,9 +136,8 @@ class StatusMapTest extends TestCase
 
     /**
      * Contrato: o mesmo cenário nos dois gateways precisa dar o mesmo resultado interno.
-     *
-     * @dataProvider pixScenarios
      */
+    #[DataProvider('pixScenarios')]
     public function test_pix_contract_same_scenario_same_internal_status(string $scenario, array $pagarme, array $mercadoPago, ?StatusPaymentEnum $expected): void
     {
         $this->assertSame($expected, PagarmeStatusMap::pix($pagarme)->status, "pagarme: {$scenario}");
@@ -155,7 +155,7 @@ class StatusMapTest extends TestCase
         ];
     }
 
-    /** @dataProvider cardScenarios */
+    #[DataProvider('cardScenarios')]
     public function test_card_contract_same_scenario_same_outcome(string $scenario, array $pagarme, array $mercadoPago, ChargeOutcome $expected): void
     {
         $this->assertSame($expected, PagarmeStatusMap::cardOutcome($pagarme), "pagarme: {$scenario}");

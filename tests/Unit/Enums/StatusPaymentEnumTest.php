@@ -3,11 +3,12 @@
 namespace Tests\Unit\Enums;
 
 use App\Enums\StatusPaymentEnum;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class StatusPaymentEnumTest extends TestCase
 {
-    /** @dataProvider cases */
+    #[DataProvider('cases')]
     public function test_label_color_and_icon_are_defined(StatusPaymentEnum $status, string $label, string $color, string $icon): void
     {
         $this->assertSame($label, $status->getLabel());

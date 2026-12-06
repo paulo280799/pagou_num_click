@@ -10,6 +10,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class CardPaymentTest extends TestCase
@@ -153,7 +154,7 @@ class CardPaymentTest extends TestCase
         Http::assertSentCount(1);
     }
 
-    /** @dataProvider unpayableStates */
+    #[DataProvider('unpayableStates')]
     public function test_unpayable_payment_returns_409(array $attrs): void
     {
         if (($attrs['expirationDate'] ?? null) === 'past') {
@@ -206,7 +207,7 @@ class CardPaymentTest extends TestCase
         });
     }
 
-    /** @dataProvider invalidPayloads */
+    #[DataProvider('invalidPayloads')]
     public function test_validation(array $overrides, string $field): void
     {
         $payment = $this->payment();

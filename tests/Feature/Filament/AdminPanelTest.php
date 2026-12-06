@@ -9,6 +9,7 @@ use App\Models\Payment;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class AdminPanelTest extends TestCase
@@ -172,7 +173,7 @@ class AdminPanelTest extends TestCase
         $this->assertSame(1, $config->effectiveMaxInstallments());
     }
 
-    /** @dataProvider invalidInstallmentLimits */
+    #[DataProvider('invalidInstallmentLimits')]
     public function test_config_form_rejects_installment_limit_out_of_range(mixed $value): void
     {
         [$config, $form] = $this->configEditor();

@@ -3,11 +3,12 @@
 namespace Tests\Feature\Console;
 
 use Illuminate\Console\Scheduling\Schedule;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class ScheduleTest extends TestCase
 {
-    /** @dataProvider tenSecondCommands */
+    #[DataProvider('tenSecondCommands')]
     public function test_ten_second_commands_do_not_overlap(string $command): void
     {
         $event = collect(app(Schedule::class)->events())

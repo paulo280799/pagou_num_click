@@ -10,6 +10,7 @@ use App\Models\Payment;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class CreatePaymentTest extends TestCase
@@ -193,7 +194,7 @@ class CreatePaymentTest extends TestCase
         $this->assertSame(2, Payment::withoutGlobalScopes()->where('refExternal', 'shared-ref')->count());
     }
 
-    /** @dataProvider invalidPayloads */
+    #[DataProvider('invalidPayloads')]
     public function test_validation_rejects_invalid_payloads(array $overrides, string $invalidField): void
     {
         $this->fakeAccountWithToken();
@@ -331,7 +332,7 @@ class CreatePaymentTest extends TestCase
         $this->assertSame(0, Payment::withoutGlobalScopes()->count());
     }
 
-    /** @dataProvider invalidPaymentMethods */
+    #[DataProvider('invalidPaymentMethods')]
     public function test_invalid_payment_methods_are_rejected(mixed $methods): void
     {
         $this->fakeAccountWithToken();
@@ -380,7 +381,7 @@ class CreatePaymentTest extends TestCase
             ->assertJsonValidationErrors('refExternal');
     }
 
-    /** @dataProvider strictFieldRules */
+    #[DataProvider('strictFieldRules')]
     public function test_stricter_validation_rules(array $overrides, string $invalidField): void
     {
         $this->fakeAccountWithToken();

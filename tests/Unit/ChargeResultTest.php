@@ -4,6 +4,7 @@ namespace Tests\Unit;
 
 use App\Support\ChargeOutcome;
 use App\Support\ChargeResult;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class ChargeResultTest extends TestCase
@@ -26,7 +27,7 @@ class ChargeResultTest extends TestCase
         return ['id' => 'or_1', 'charges' => [$charge]];
     }
 
-    /** @dataProvider statuses */
+    #[DataProvider('statuses')]
     public function test_maps_transaction_status(?string $status, ChargeOutcome $expected): void
     {
         $this->assertSame($expected, ChargeResult::fromOrderResponse($this->order($status))->outcome);
