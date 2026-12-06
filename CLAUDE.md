@@ -4,13 +4,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-**Pagou num Click** — multi-tenant PIX payment gateway/intermediary (Laravel 10). An external system calls a REST API to create a charge; the service creates the order with an upstream payment provider, returns a checkout link with QR code, polls the provider for status changes, and notifies the client system via webhook. Includes a Filament admin panel for account owners to track transactions.
+**Pagou num Click** — multi-tenant PIX payment gateway/intermediary (Laravel 13). An external system calls a REST API to create a charge; the service creates the order with an upstream payment provider, returns a checkout link with QR code, polls the provider for status changes, and notifies the client system via webhook. Includes a Filament admin panel for account owners to track transactions.
 
 API reference for `POST /api/create-payment` lives in [docs/api/create-payment.md](docs/api/create-payment.md) and [docs/api/openapi.yaml](docs/api/openapi.yaml) (Swagger UI at `/api/docs`) — **update the OpenAPI spec whenever `CheckoutRequest` or the response changes** (`ApiDocsTest` only checks it parses).
 
 Full technical documentation (flow diagrams, data model, API contract, scheduler internals, known issues) lives in [DOCUMENTACAO.md](DOCUMENTACAO.md) — read it before making non-trivial changes, it is kept up to date and is more detailed than this file.
 
-- Stack: PHP ^8.1, Laravel 10, Filament 3.3 (panel), Livewire 3 (checkout UI), Telescope, Guzzle HTTP client, Vite + Tailwind 3.
+- Stack: PHP ^8.3 (Sail runs 8.5), Laravel 13, Filament 5 (panel), Livewire 4 (checkout UI), Telescope, Guzzle HTTP client, Vite + Tailwind 3.
 - DB: MySQL via Laravel Sail. All IDs are UUIDs.
 - Payment providers: **Pagar.me** (primary; v5 orders/charges REST API with Basic Auth; `URL_INTEGRATION`, `USER_INTEGRATION`, `PASSWORD_INTEGRATION`) and **Mercado Pago** (redundancy, Orders API `/v1/orders`; used only when Pagar.me fails, requires `MP_ACCESS_TOKEN`). Everything goes through `GatewayManager` (`app/Services/Gateways/`), never straight to a provider. **Credentials are per account** (`gateway_credentials`, encrypted; registered in the panel at `/admin/gateways`): `GatewayManager::forPayment($payment)` / `forTenant()` return a `TenantGateways` bound to that account's credentials (`GatewayCredentialResolver`); never read provider credentials from `config()` inside a gateway. The migration `seed_gateway_credentials_from_env` copies the `.env` credentials into every account that exists at deploy time (so production keeps charging); after that, `.env` credentials only serve the account in `GATEWAYS_ENV_ACCOUNT_ID` as a live fallback (`*` = all accounts, dev/test only; phpunit sets it). An account with no gateway cannot create charges (422); the Mercado Pago failover exists only for accounts that configured it; the circuit breaker is per account.
 - Locale: UI in Portuguese; `timezone = America/Sao_Paulo`, `locale = en`.
@@ -24,12 +24,12 @@ Runs in Docker via **Laravel Sail** — always prefix artisan commands with `./v
 There is no `.env.example` committed, and `vendor/bin/sail` doesn't exist until `composer install` has run — so the very first install can't use Sail yet. Bootstrap order:
 
 ```bash
-# 1. composer install needs a PHP 8.1 environment matching the project; if the host PHP
+# 1. composer install needs a PHP 8.5 environment matching the project; if the host PHP
 #    is a different version, install via a disposable container instead of the host php/composer:
-docker run --rm -v "$(pwd):/var/www/html" -w /var/www/html laravelsail/php81-composer:latest composer install
+docker run --rm -v "$(pwd):/var/www/html" -w /var/www/html laravelsail/php85-composer:latest composer install
 
 # 2. create .env by hand (see required vars below), then generate the app key the same way:
-docker run --rm -v "$(pwd):/var/www/html" -w /var/www/html laravelsail/php81-composer:latest php artisan key:generate
+docker run --rm -v "$(pwd):/var/www/html" -w /var/www/html laravelsail/php85-composer:latest php artisan key:generate
 
 # 3. frontend deps/build (host node is fine, no need for Sail/docker for this):
 npm install && npm run build            # or `npm run dev` for Vite HMR
