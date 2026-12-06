@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-06
+- **Laravel 13.45 + PHPUnit 12 + Carbon 3** (Filament 3.3 e Livewire 3.8 mantidos): `composer.json` com `php ^8.3`; middleware CSRF estende `PreventRequestForgery`; cronômetro do checkout converte `diffInSeconds` para inteiro; pagamentos novos nascem com UUID v7 (os antigos seguem v4). **Deploy**: só junto com o Filament 5 (deploy único); exige PHP ≥ 8.4 no servidor.
 - **Ambiente local em PHP 8.5**: Sail passa a usar `docker/8.5` (imagem `sail-8.5/app`); os 534 testes seguem verdes ainda no Laravel 10.
 - **Preparação para Laravel 13** (sem mudança de comportamento): `@dataProvider` virou atributo `#[DataProvider]` nos testes; `config/database.php` usa `\Pdo\Mysql::ATTR_SSL_CA` no PHP 8.5; teste novo de isolamento entre contas em `where` aninhado.
 

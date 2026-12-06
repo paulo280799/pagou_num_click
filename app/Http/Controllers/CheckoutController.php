@@ -75,7 +75,7 @@ class CheckoutController extends Controller
         ];
 
         // UUID antes da chamada: vira `code`/`external_reference` no gateway e permite reconciliar após timeout
-        $paymentId = (string) Str::uuid();
+        $paymentId = (string) Str::uuid7();
 
         $attributes = [
             'id' => $paymentId,
