@@ -17,10 +17,6 @@ use Illuminate\Support\Facades\File;
 |
 */
 
-// Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
-//     return $request->user();
-// });
-
 Route::middleware(['api.token'])->group(function () {
     Route::post('/create-payment', [CheckoutController::class, 'store']);
 });
